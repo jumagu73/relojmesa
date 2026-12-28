@@ -103,12 +103,12 @@
       line-height: 1;
     }
 
-    /* CENTRO: Bloques gigantes estilo Flip Clock */
+    /* CENTRO: Bloques gigantes estilo Flip Clock con : fijos */
     #clock-row {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5vw;
+      gap: 2.2vw;
       flex: 1;
       width: 100%;
       overflow: hidden;
@@ -125,6 +125,19 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.04em;
       transform: skewX(-6deg);
+    }
+
+    .flip-colon {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48vh;
+      font-weight: 800;
+      line-height: 0.85;
+      transform: skewX(-6deg) translateY(-2vh);
+      padding: 0 0.4vw;
+      opacity: 0.95;
     }
 
     /* Línea horizontal fina al medio tipo solapa */
@@ -217,6 +230,7 @@
 
     @media (orientation: portrait) {
       .flip-block { font-size: 26vw; }
+      .flip-colon { font-size: 23vw; }
       #weather-box { font-size: 10vw; }
       #weather-icon { width: 10vw; height: 10vw; }
       #city-label { font-size: 2.8vw; }
@@ -241,6 +255,7 @@
 
     <div id="clock-row">
       <div class="flip-block" id="hours">00</div>
+      <div class="flip-colon" id="colon">:</div>
       <div class="flip-block" id="minutes">00</div>
     </div>
 
@@ -307,6 +322,7 @@
 
       var appEl = document.getElementById('app');
       var hoursEl = document.getElementById('hours');
+      var colonEl = document.getElementById('colon');
       var minutesEl = document.getElementById('minutes');
       var secondsEl = document.getElementById('seconds');
       var dateEl = document.getElementById('date-short');
@@ -365,6 +381,7 @@
         var sizeUnit = isPortrait ? 'vw' : 'vh';
         hoursEl.style.fontSize = state.clockSize + sizeUnit;
         minutesEl.style.fontSize = state.clockSize + sizeUnit;
+        colonEl.style.fontSize = Math.round(state.clockSize * 0.88) + sizeUnit;
         clockSizeInput.value = state.clockSize;
         clockSizeVal.textContent = state.clockSize;
 
