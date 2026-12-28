@@ -43,19 +43,20 @@
 
     #weather-box {
       display: flex;
-      align-items: center;
-      gap: 2.5vh;
+      align-items: baseline;
+      gap: 2.2vh;
       font-size: 19vh;
       font-weight: 700;
       line-height: 0.9;
     }
 
     #weather-icon {
-      width: 20vh;
-      height: 20vh;
+      width: 18vh;
+      height: 18vh;
       display: flex;
       align-items: center;
       justify-content: center;
+      align-self: center;
       color: #3b82f6;
       flex-shrink: 0;
     }
@@ -64,6 +65,16 @@
       width: 100%;
       height: 100%;
       fill: currentColor;
+    }
+
+    #city-label {
+      font-size: 3.2vh;
+      font-weight: 500;
+      color: #ffffff;
+      opacity: 1;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      margin-left: 0.5vh;
     }
 
     #top-right {
@@ -129,20 +140,14 @@
       pointer-events: none;
     }
 
-    /* FILA INFERIOR: Ciudad discreta a la izq, Segundos a la der */
+    /* FILA INFERIOR: Segundos a la der */
     #bottom-row {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: center;
       width: 100%;
       min-height: 5.5vh;
       z-index: 2;
-    }
-
-    #city-label {
-      font-size: 2.3vh;
-      opacity: 0.35;
-      letter-spacing: 0.04em;
     }
 
     #seconds {
@@ -213,10 +218,10 @@
     @media (orientation: portrait) {
       .flip-block { font-size: 26vw; }
       #weather-box { font-size: 10vw; }
-      #weather-icon { width: 11vw; height: 11vw; }
+      #weather-icon { width: 10vw; height: 10vw; }
+      #city-label { font-size: 2.8vw; }
       #date-short, #day-name { font-size: 6vw; }
       #seconds { font-size: 5vw; }
-      #city-label { font-size: 2.8vw; }
     }
   </style>
 </head>
@@ -226,6 +231,7 @@
       <div id="weather-box">
         <div id="weather-icon"></div>
         <span id="weather-temp">--°C</span>
+        <span id="city-label"></span>
       </div>
       <div id="top-right">
         <div id="date-short">--/--/--</div>
@@ -239,7 +245,6 @@
     </div>
 
     <div id="bottom-row">
-      <span id="city-label"></span>
       <span id="seconds">00</span>
     </div>
   </div>
@@ -368,7 +373,6 @@
         btnWeather.textContent = state.showWeather ? 'Clima: ON' : 'Clima: OFF';
         secondsEl.style.visibility = state.showSeconds ? 'visible' : 'hidden';
         weatherBox.style.visibility = state.showWeather ? 'visible' : 'hidden';
-        cityLabel.style.visibility = state.showWeather ? 'visible' : 'hidden';
 
         for (var i = 0; i < colorDots.length; i++) {
           var dot = colorDots[i];
