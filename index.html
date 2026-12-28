@@ -28,41 +28,36 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 4vh 5vw 3.5vh 5vw;
+      padding: 2.5vh 4vw 2.5vh 4vw;
       transition: transform 1s ease, filter 0.2s ease;
     }
 
-    /* FILA SUPERIOR: Clima a la izq, Fecha y Día */
+    /* FILA SUPERIOR: Clima grande a la izq, Fecha y Día al doble a la der */
     #top-row {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
       width: 100%;
-    }
-
-    #top-left {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 1.5vh;
+      z-index: 2;
     }
 
     #weather-box {
       display: flex;
       align-items: center;
-      gap: 1.4vh;
-      font-size: 4.8vh;
-      font-weight: 600;
-      line-height: 1;
+      gap: 2.5vh;
+      font-size: 19vh;
+      font-weight: 700;
+      line-height: 0.9;
     }
 
     #weather-icon {
-      width: 5.2vh;
-      height: 5.2vh;
+      width: 20vh;
+      height: 20vh;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #3b82f6;
+      flex-shrink: 0;
     }
 
     #weather-icon svg {
@@ -71,21 +66,30 @@
       fill: currentColor;
     }
 
+    #top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 0.6vh;
+      text-align: right;
+    }
+
     #date-short {
-      font-size: 5vh;
+      font-size: 10vh;
       font-weight: 600;
       opacity: 0.9;
-      padding-left: 8vw;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
+      line-height: 1;
     }
 
     #day-name {
-      font-size: 5vh;
+      font-size: 10vh;
       font-weight: 600;
       opacity: 0.9;
       text-transform: lowercase;
-      padding-right: 4vw;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
+      line-height: 1;
     }
 
     /* CENTRO: Bloques gigantes estilo Flip Clock */
@@ -93,9 +97,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6vw;
+      gap: 5vw;
       flex: 1;
       width: 100%;
+      overflow: hidden;
     }
 
     .flip-block {
@@ -103,7 +108,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 46vh;
+      font-size: 54vh;
       font-weight: 800;
       line-height: 0.85;
       font-variant-numeric: tabular-nums;
@@ -118,19 +123,20 @@
       left: -4%;
       right: -4%;
       top: 50%;
-      height: 0.65vh;
+      height: 0.7vh;
       background-color: #000000;
       transform: translateY(-50%);
       pointer-events: none;
     }
 
-    /* FILA INFERIOR: Segundos abajo a la derecha */
+    /* FILA INFERIOR: Ciudad discreta a la izq, Segundos a la der */
     #bottom-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       width: 100%;
-      min-height: 6vh;
+      min-height: 5.5vh;
+      z-index: 2;
     }
 
     #city-label {
@@ -144,7 +150,7 @@
       font-weight: 700;
       opacity: 0.85;
       font-variant-numeric: tabular-nums;
-      padding-right: 6vw;
+      padding-right: 4vw;
     }
 
     /* PANEL DE CONTROLES (OCULTO POR DEFECTO) */
@@ -206,8 +212,9 @@
 
     @media (orientation: portrait) {
       .flip-block { font-size: 26vw; }
-      #weather-box, #date-short, #day-name { font-size: 4.5vw; }
-      #weather-icon { width: 5.5vw; height: 5.5vw; }
+      #weather-box { font-size: 10vw; }
+      #weather-icon { width: 11vw; height: 11vw; }
+      #date-short, #day-name { font-size: 6vw; }
       #seconds { font-size: 5vw; }
       #city-label { font-size: 2.8vw; }
     }
@@ -216,14 +223,14 @@
 <body>
   <div id="app">
     <div id="top-row">
-      <div id="top-left">
-        <div id="weather-box">
-          <div id="weather-icon"></div>
-          <span id="weather-temp">--°C</span>
-        </div>
-        <div id="date-short">--/--/--</div>
+      <div id="weather-box">
+        <div id="weather-icon"></div>
+        <span id="weather-temp">--°C</span>
       </div>
-      <div id="day-name">---</div>
+      <div id="top-right">
+        <div id="date-short">--/--/--</div>
+        <div id="day-name">---</div>
+      </div>
     </div>
 
     <div id="clock-row">
@@ -238,6 +245,12 @@
   </div>
 
   <div id="controls">
+    <div class="ctrl-group">
+      <label for="clock-size">Tamaño hora</label>
+      <input type="range" id="clock-size" min="30" max="72" value="54" />
+      <span id="clock-size-val">54</span>
+    </div>
+
     <div class="ctrl-group">
       <label for="brightness">Brillo</label>
       <input type="range" id="brightness" min="20" max="100" value="85" />
@@ -267,6 +280,7 @@
         showSeconds: true,
         showWeather: true,
         brightness: 85,
+        clockSize: 54,
         color: '#e6e6e6',
         lat: -34.6037,
         lon: -58.3816,
@@ -276,13 +290,13 @@
 
       var state = Object.assign({}, DEFAULT_STATE);
       try {
-        var saved = localStorage.getItem('reloj_flip_v1');
+        var saved = localStorage.getItem('reloj_flip_v2');
         if (saved) state = Object.assign({}, DEFAULT_STATE, JSON.parse(saved));
       } catch (e) {}
 
       function saveState() {
         try {
-          localStorage.setItem('reloj_flip_v1', JSON.stringify(state));
+          localStorage.setItem('reloj_flip_v2', JSON.stringify(state));
         } catch (e) {}
       }
 
@@ -297,6 +311,8 @@
       var weatherTempEl = document.getElementById('weather-temp');
       var cityLabel = document.getElementById('city-label');
       var controlsEl = document.getElementById('controls');
+      var clockSizeInput = document.getElementById('clock-size');
+      var clockSizeVal = document.getElementById('clock-size-val');
       var brightnessInput = document.getElementById('brightness');
       var btnFormat = document.getElementById('btn-format');
       var btnSeconds = document.getElementById('btn-seconds');
@@ -339,6 +355,14 @@
         appEl.style.color = state.color;
         appEl.style.filter = 'brightness(' + state.brightness + '%)';
         brightnessInput.value = state.brightness;
+
+        var isPortrait = window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
+        var sizeUnit = isPortrait ? 'vw' : 'vh';
+        hoursEl.style.fontSize = state.clockSize + sizeUnit;
+        minutesEl.style.fontSize = state.clockSize + sizeUnit;
+        clockSizeInput.value = state.clockSize;
+        clockSizeVal.textContent = state.clockSize;
+
         btnFormat.textContent = state.is24h ? '24H' : '12H';
         btnSeconds.textContent = state.showSeconds ? 'Seg: ON' : 'Seg: OFF';
         btnWeather.textContent = state.showWeather ? 'Clima: ON' : 'Clima: OFF';
@@ -458,6 +482,12 @@
         }
       });
 
+      clockSizeInput.addEventListener('input', function () {
+        state.clockSize = parseInt(this.value, 10);
+        applySettings();
+        saveState();
+      });
+
       brightnessInput.addEventListener('input', function () {
         state.brightness = parseInt(this.value, 10);
         applySettings();
@@ -508,6 +538,8 @@
           else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
         }
       });
+
+      window.addEventListener('resize', applySettings);
 
       function initWakeLock() {
         if ('wakeLock' in navigator) {
