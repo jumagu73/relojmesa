@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Reloj de Mesa</title>
+  <title>Reloj de Mesa Flip</title>
   <style>
     * {
       box-sizing: border-box;
@@ -16,7 +16,7 @@
       width: 100%;
       height: 100%;
       background-color: #000000;
-      color: #e5e5e5;
+      color: #e6e6e6;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       overflow: hidden;
       user-select: none;
@@ -27,113 +27,124 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 2vh 3vw;
+      justify-content: space-between;
+      padding: 4vh 5vw 3.5vh 5vw;
       transition: transform 1s ease, filter 0.2s ease;
     }
 
-    /* HORA MUY GRANDE */
-    #clock-row {
+    /* FILA SUPERIOR: Clima a la izq, Fecha y Día */
+    #top-row {
       display: flex;
-      align-items: baseline;
-      justify-content: center;
-      line-height: 0.92;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
-      max-width: 100%;
+      justify-content: space-between;
+      align-items: flex-end;
+      width: 100%;
     }
 
-    #hours, #minutes, #colon {
-      font-size: 36vh;
-      font-weight: 700;
-    }
-
-    #colon {
-      margin: 0 0.04em;
-    }
-
-    #seconds-wrap {
+    #top-left {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      margin-left: 1.8vh;
+      gap: 1.5vh;
+    }
+
+    #weather-box {
+      display: flex;
+      align-items: center;
+      gap: 1.4vh;
+      font-size: 4.8vh;
+      font-weight: 600;
       line-height: 1;
     }
 
-    #seconds {
-      font-size: 11vh;
-      font-weight: 600;
-      opacity: 0.85;
-    }
-
-    #ampm {
-      font-size: 4.5vh;
-      font-weight: 600;
-      opacity: 0.7;
-      margin-top: 0.8vh;
-    }
-
-    /* FECHA COMPACTA */
-    #date-display {
-      font-size: 5.5vh;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      opacity: 0.85;
-      margin-top: 1.5vh;
-    }
-
-    /* CLIMA */
-    #weather-display {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2vh;
-      margin-top: 2vh;
-      flex-wrap: nowrap;
-    }
-
     #weather-icon {
-      width: 6.5vh;
-      height: 6.5vh;
+      width: 5.2vh;
+      height: 5.2vh;
       display: flex;
       align-items: center;
       justify-content: center;
+      color: #3b82f6;
     }
 
     #weather-icon svg {
       width: 100%;
       height: 100%;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      fill: currentColor;
     }
 
-    #weather-temp {
-      font-size: 7vh;
-      font-weight: 700;
-      line-height: 1;
+    #date-short {
+      font-size: 5vh;
+      font-weight: 600;
+      opacity: 0.9;
+      padding-left: 8vw;
+      letter-spacing: 0.04em;
     }
 
-    #weather-meta {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      line-height: 1.15;
-    }
-
-    #weather-desc {
-      font-size: 3.4vh;
-      opacity: 0.85;
-    }
-
-    #weather-city {
-      font-size: 2.1vh;
-      opacity: 0.45;
+    #day-name {
+      font-size: 5vh;
+      font-weight: 600;
+      opacity: 0.9;
+      text-transform: lowercase;
+      padding-right: 4vw;
       letter-spacing: 0.03em;
+    }
+
+    /* CENTRO: Bloques gigantes estilo Flip Clock */
+    #clock-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6vw;
+      flex: 1;
+      width: 100%;
+    }
+
+    .flip-block {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46vh;
+      font-weight: 800;
+      line-height: 0.85;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      transform: skewX(-6deg);
+    }
+
+    /* Línea horizontal fina al medio tipo solapa */
+    .flip-block::after {
+      content: "";
+      position: absolute;
+      left: -4%;
+      right: -4%;
+      top: 50%;
+      height: 0.65vh;
+      background-color: #000000;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    /* FILA INFERIOR: Segundos abajo a la derecha */
+    #bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      min-height: 6vh;
+    }
+
+    #city-label {
+      font-size: 2.3vh;
+      opacity: 0.35;
+      letter-spacing: 0.04em;
+    }
+
+    #seconds {
+      font-size: 5.5vh;
+      font-weight: 700;
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+      padding-right: 6vw;
     }
 
     /* PANEL DE CONTROLES (OCULTO POR DEFECTO) */
@@ -165,7 +176,7 @@
       gap: 6px;
     }
 
-    button, select {
+    button {
       background: #2a2a2a;
       color: #eee;
       border: 1px solid #444;
@@ -173,10 +184,6 @@
       padding: 6px 10px;
       font-size: 13px;
       cursor: pointer;
-    }
-
-    button:active {
-      background: #3d3d3d;
     }
 
     .color-dot {
@@ -197,38 +204,36 @@
       opacity: 0.55;
     }
 
-    /* Ajustes si se abre en vertical */
     @media (orientation: portrait) {
-      #hours, #minutes, #colon { font-size: 20vw; }
-      #seconds { font-size: 6vw; }
-      #ampm { font-size: 3vw; }
-      #date-display { font-size: 4.5vw; }
-      #weather-temp { font-size: 6vw; }
-      #weather-desc { font-size: 3.5vw; }
-      #weather-city { font-size: 2.2vw; }
-      #weather-icon { width: 7vw; height: 7vw; }
+      .flip-block { font-size: 26vw; }
+      #weather-box, #date-short, #day-name { font-size: 4.5vw; }
+      #weather-icon { width: 5.5vw; height: 5.5vw; }
+      #seconds { font-size: 5vw; }
+      #city-label { font-size: 2.8vw; }
     }
   </style>
 </head>
 <body>
   <div id="app">
-    <div id="clock-row">
-      <span id="hours">00</span><span id="colon">:</span><span id="minutes">00</span>
-      <div id="seconds-wrap">
-        <span id="seconds">00</span>
-        <span id="ampm"></span>
+    <div id="top-row">
+      <div id="top-left">
+        <div id="weather-box">
+          <div id="weather-icon"></div>
+          <span id="weather-temp">--°C</span>
+        </div>
+        <div id="date-short">--/--/--</div>
       </div>
+      <div id="day-name">---</div>
     </div>
 
-    <div id="date-display">LUNES 28/12/2026</div>
+    <div id="clock-row">
+      <div class="flip-block" id="hours">00</div>
+      <div class="flip-block" id="minutes">00</div>
+    </div>
 
-    <div id="weather-display">
-      <div id="weather-icon"></div>
-      <div id="weather-temp">--°C</div>
-      <div id="weather-meta">
-        <span id="weather-desc">Cargando clima...</span>
-        <span id="weather-city">Ubicación...</span>
-      </div>
+    <div id="bottom-row">
+      <span id="city-label"></span>
+      <span id="seconds">00</span>
     </div>
   </div>
 
@@ -239,7 +244,7 @@
     </div>
 
     <div class="ctrl-group">
-      <div class="color-dot" data-color="#e5e5e5" style="background:#e5e5e5;" title="Blanco"></div>
+      <div class="color-dot" data-color="#e6e6e6" style="background:#e6e6e6;" title="Blanco"></div>
       <div class="color-dot" data-color="#ff3b30" style="background:#ff3b30;" title="Rojo noche"></div>
       <div class="color-dot" data-color="#ff9f0a" style="background:#ff9f0a;" title="Ámbar"></div>
       <div class="color-dot" data-color="#30d158" style="background:#30d158;" title="Verde"></div>
@@ -262,7 +267,7 @@
         showSeconds: true,
         showWeather: true,
         brightness: 85,
-        color: '#e5e5e5',
+        color: '#e6e6e6',
         lat: -34.6037,
         lon: -58.3816,
         city: 'Buenos Aires',
@@ -271,13 +276,13 @@
 
       var state = Object.assign({}, DEFAULT_STATE);
       try {
-        var saved = localStorage.getItem('reloj_mesa_v2');
+        var saved = localStorage.getItem('reloj_flip_v1');
         if (saved) state = Object.assign({}, DEFAULT_STATE, JSON.parse(saved));
       } catch (e) {}
 
       function saveState() {
         try {
-          localStorage.setItem('reloj_mesa_v2', JSON.stringify(state));
+          localStorage.setItem('reloj_flip_v1', JSON.stringify(state));
         } catch (e) {}
       }
 
@@ -285,14 +290,12 @@
       var hoursEl = document.getElementById('hours');
       var minutesEl = document.getElementById('minutes');
       var secondsEl = document.getElementById('seconds');
-      var secondsWrap = document.getElementById('seconds-wrap');
-      var ampmEl = document.getElementById('ampm');
-      var dateEl = document.getElementById('date-display');
-      var weatherDisplay = document.getElementById('weather-display');
+      var dateEl = document.getElementById('date-short');
+      var dayEl = document.getElementById('day-name');
+      var weatherBox = document.getElementById('weather-box');
       var weatherIconEl = document.getElementById('weather-icon');
       var weatherTempEl = document.getElementById('weather-temp');
-      var weatherDescEl = document.getElementById('weather-desc');
-      var weatherCityEl = document.getElementById('weather-city');
+      var cityLabel = document.getElementById('city-label');
       var controlsEl = document.getElementById('controls');
       var brightnessInput = document.getElementById('brightness');
       var btnFormat = document.getElementById('btn-format');
@@ -308,17 +311,15 @@
         return n < 10 ? '0' + n : '' + n;
       }
 
-      var DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
+      var DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
       function updateClock() {
         var now = new Date();
         var h = now.getHours();
         var m = now.getMinutes();
         var s = now.getSeconds();
-        var ampm = '';
 
         if (!state.is24h) {
-          ampm = h >= 12 ? 'PM' : 'AM';
           h = h % 12;
           if (h === 0) h = 12;
         }
@@ -326,13 +327,12 @@
         hoursEl.textContent = pad(h);
         minutesEl.textContent = pad(m);
         secondsEl.textContent = pad(s);
-        ampmEl.textContent = ampm;
 
-        var dName = DAYS[now.getDay()];
         var dd = pad(now.getDate());
         var mm = pad(now.getMonth() + 1);
-        var yyyy = now.getFullYear();
-        dateEl.textContent = dName + ' ' + dd + '/' + mm + '/' + yyyy;
+        var yy = String(now.getFullYear()).slice(-2);
+        dateEl.textContent = dd + '/' + mm + '/' + yy;
+        dayEl.textContent = DAYS[now.getDay()];
       }
 
       function applySettings() {
@@ -342,9 +342,9 @@
         btnFormat.textContent = state.is24h ? '24H' : '12H';
         btnSeconds.textContent = state.showSeconds ? 'Seg: ON' : 'Seg: OFF';
         btnWeather.textContent = state.showWeather ? 'Clima: ON' : 'Clima: OFF';
-        secondsEl.style.display = state.showSeconds ? 'block' : 'none';
-        secondsWrap.style.display = (state.showSeconds || !state.is24h) ? 'flex' : 'none';
-        weatherDisplay.style.display = state.showWeather ? 'flex' : 'none';
+        secondsEl.style.visibility = state.showSeconds ? 'visible' : 'hidden';
+        weatherBox.style.visibility = state.showWeather ? 'visible' : 'hidden';
+        cityLabel.style.visibility = state.showWeather ? 'visible' : 'hidden';
 
         for (var i = 0; i < colorDots.length; i++) {
           var dot = colorDots[i];
@@ -357,47 +357,20 @@
         updateClock();
       }
 
-      // Clima (Open-Meteo)
-      var WMO_MAP = {
-        0: 'Despejado',
-        1: 'Mayormente despejado',
-        2: 'Parcialmente nublado',
-        3: 'Nublado',
-        45: 'Neblina',
-        48: 'Niebla',
-        51: 'Llovizna leve',
-        53: 'Llovizna',
-        55: 'Llovizna fuerte',
-        61: 'Lluvia débil',
-        63: 'Lluvia moderada',
-        65: 'Lluvia fuerte',
-        71: 'Nieve leve',
-        80: 'Chaparrones',
-        81: 'Chaparrones',
-        82: 'Lluvia intensa',
-        95: 'Tormenta',
-        96: 'Tormenta eléctrica',
-        99: 'Tormenta fuerte'
-      };
-
       function getWeatherIcon(code) {
         if (code === 0 || code === 1) {
-          return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>';
+          return '<svg viewBox="0 0 24 24" style="color:#f59e0b"><circle cx="12" cy="12" r="5"/></svg>';
         }
-        if (code >= 51 && code <= 67 || code >= 80 && code <= 82) {
-          return '<svg viewBox="0 0 24 24"><path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>';
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 99)) {
+          return '<svg viewBox="0 0 24 24" style="color:#3b82f6"><path d="M19 15a4 4 0 0 0-.8-7.92A6 6 0 0 0 6.5 9 4 4 0 0 0 7 17h11a3 3 0 0 0 1-2z"/></svg>';
         }
-        if (code >= 95) {
-          return '<svg viewBox="0 0 24 24"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>';
-        }
-        return '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
+        return '<svg viewBox="0 0 24 24" style="color:#3b82f6"><path d="M19 16a4 4 0 0 0-.8-7.92A6 6 0 0 0 6.5 10 4 4 0 0 0 7 18h11a3 3 0 0 0 1-2z"/></svg>';
       }
 
       function renderWeather(temp, code, city) {
         weatherTempEl.textContent = Math.round(temp) + '°C';
-        weatherDescEl.textContent = WMO_MAP[code] || 'Variable';
-        weatherCityEl.textContent = city || '';
         weatherIconEl.innerHTML = getWeatherIcon(code);
+        cityLabel.textContent = city || '';
       }
 
       function fetchWeather() {
@@ -436,7 +409,7 @@
             var name = data.city || data.locality || data.principalSubdivision;
             if (name) {
               state.city = name;
-              weatherCityEl.textContent = name;
+              cityLabel.textContent = name;
               saveState();
             }
           })
@@ -463,7 +436,6 @@
         );
       }
 
-      // Panel ocultable al tocar la pantalla
       var hideTimer = null;
       function showControls() {
         controlsEl.classList.add('visible');
@@ -537,7 +509,6 @@
         }
       });
 
-      // Wake Lock (discreto dentro del panel)
       function initWakeLock() {
         if ('wakeLock' in navigator) {
           navigator.wakeLock.request('screen')
@@ -552,21 +523,19 @@
         }
       }
 
-      // Anti burn-in (mueve muy levemente cada 2 minutos)
+      // Anti burn-in cada 2 minutos
       setInterval(function () {
-        var x = Math.floor(Math.random() * 11) - 5;
-        var y = Math.floor(Math.random() * 11) - 5;
+        var x = Math.floor(Math.random() * 9) - 4;
+        var y = Math.floor(Math.random() * 9) - 4;
         appEl.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
       }, 120000);
 
-      // Inicio
       applySettings();
       if (state.weatherCache) {
         renderWeather(state.weatherCache.temp, state.weatherCache.code, state.weatherCache.city);
       }
       setInterval(updateClock, 1000);
       detectLocationAndUpdate();
-      // Actualiza el clima cada 30 minutos (1800000 ms)
       setInterval(fetchWeather, 1800000);
       initWakeLock();
     })();
