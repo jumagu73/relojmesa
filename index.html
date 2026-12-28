@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Reloj de Mesa Flip</title>
+  <title>Reloj de Mesa</title>
   <style>
     * {
       box-sizing: border-box;
@@ -103,7 +103,7 @@
       line-height: 1;
     }
 
-    /* CENTRO: Bloques gigantes estilo Flip Clock con : fijos */
+    /* CENTRO: Números normales grandes separados por : fijos */
     #clock-row {
       display: flex;
       align-items: center;
@@ -114,43 +114,27 @@
       overflow: hidden;
     }
 
-    .flip-block {
-      position: relative;
+    .time-block {
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 54vh;
-      font-weight: 800;
-      line-height: 0.85;
+      font-weight: 700;
+      line-height: 0.9;
       font-variant-numeric: tabular-nums;
-      letter-spacing: -0.04em;
-      transform: skewX(-6deg);
+      letter-spacing: -0.02em;
     }
 
-    .flip-colon {
-      position: relative;
+    .time-colon {
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 48vh;
-      font-weight: 800;
-      line-height: 0.85;
-      transform: skewX(-6deg) translateY(-2vh);
+      font-weight: 700;
+      line-height: 0.9;
+      transform: translateY(-2vh);
       padding: 0 0.4vw;
       opacity: 0.95;
-    }
-
-    /* Línea horizontal fina al medio tipo solapa */
-    .flip-block::after {
-      content: "";
-      position: absolute;
-      left: -4%;
-      right: -4%;
-      top: 50%;
-      height: 0.7vh;
-      background-color: #000000;
-      transform: translateY(-50%);
-      pointer-events: none;
     }
 
     /* FILA INFERIOR: Segundos a la der */
@@ -229,8 +213,8 @@
     }
 
     @media (orientation: portrait) {
-      .flip-block { font-size: 26vw; }
-      .flip-colon { font-size: 23vw; }
+      .time-block { font-size: 26vw; }
+      .time-colon { font-size: 23vw; }
       #weather-box { font-size: 10vw; }
       #weather-icon { width: 10vw; height: 10vw; }
       #city-label { font-size: 2.8vw; }
@@ -254,9 +238,9 @@
     </div>
 
     <div id="clock-row">
-      <div class="flip-block" id="hours">00</div>
-      <div class="flip-colon" id="colon">:</div>
-      <div class="flip-block" id="minutes">00</div>
+      <div class="time-block" id="hours">00</div>
+      <div class="time-colon" id="colon">:</div>
+      <div class="time-block" id="minutes">00</div>
     </div>
 
     <div id="bottom-row">
@@ -310,13 +294,13 @@
 
       var state = Object.assign({}, DEFAULT_STATE);
       try {
-        var saved = localStorage.getItem('reloj_flip_v2');
+        var saved = localStorage.getItem('reloj_mesa_normal_v1');
         if (saved) state = Object.assign({}, DEFAULT_STATE, JSON.parse(saved));
       } catch (e) {}
 
       function saveState() {
         try {
-          localStorage.setItem('reloj_flip_v2', JSON.stringify(state));
+          localStorage.setItem('reloj_mesa_normal_v1', JSON.stringify(state));
         } catch (e) {}
       }
 
