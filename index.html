@@ -4,386 +4,820 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Reloj de Mesa Nocturno</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: JetBrains Mono para números con ancho fijo y Inter para la fecha -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    
     <style>
-        /* Fondo negro puro para pantallas OLED/AMOLED y sin scroll */
-        html, body {
-            background-color: #000000;
+        /* Reset básico compatible con navegadores antiguos */
+        * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            width: 100vw;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
             height: 100vh;
+            background-color: #000000;
+            color: #e5e5e5;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             overflow: hidden;
             user-select: none;
             -webkit-user-select: none;
-            touch-action: manipulation;
-            font-family: 'Inter', sans-serif;
         }
 
-        /* Fuente monoespaciada para que los números no "salten" al cambiar */
-        .clock-font {
-            font-family: 'JetBrains Mono', monospace;
+        /* Contenedor principal centrado */
+        #app {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2vh 3vw;
+            transition: opacity 0.25s ease, transform 1.2s ease-in-out;
+        }
+
+        /* Fila principal: Hora */
+        #clock-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            line-height: 1;
             font-variant-numeric: tabular-nums;
-            line-height: 0.9;
+            font-weight: 700;
+            letter-spacing: -0.02em;
         }
 
-        /* Transición muy suave para el desplazamiento anti-burn-in */
-        #clock-wrapper {
-            transition: transform 4s ease-in-out, opacity 0.25s ease, color 0.3s ease;
-            will-change: transform, opacity;
+        #hours, #minutes, #colon {
+            font-size: 28vh;
         }
 
-        /* Transición de los controles ocultables */
-        #controls-panel {
-            transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s;
+        /* Dos puntos fijos, sin titilar */
+        #colon {
+            margin: 0 1vw;
+            opacity: 1;
         }
-        #controls-panel.hidden-ui {
+
+        #side-info {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            margin-left: 1.5vw;
+            text-align: left;
+        }
+
+        #seconds {
+            font-size: 10vh;
+            font-weight: 600;
+            opacity: 0.85;
+            line-height: 1;
+        }
+
+        #ampm {
+            font-size: 5vh;
+            font-weight: 600;
+            opacity: 0.75;
+            margin-top: 1vh;
+            letter-spacing: 0.06em;
+        }
+
+        /* Fila media: Fecha */
+        #date-display {
+            margin-top: 3vh;
+            font-size: 6.5vh;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            opacity: 0.85;
+            max-width: 94vw;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Fila inferior: Clima en una sola línea */
+        #weather-display {
+            margin-top: 2.5vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4.8vh;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            opacity: 0.82;
+            max-width: 94vw;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #weather-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 5.8vh;
+            height: 5.8vh;
+            margin-right: 1.2vw;
+            flex-shrink: 0;
+        }
+
+        #weather-temp {
+            font-weight: 700;
+        }
+
+        .w-sep {
+            margin: 0 1vw;
+            opacity: 0.45;
+        }
+
+        #weather-desc {
+            text-transform: uppercase;
+        }
+
+        #weather-city {
+            opacity: 0.65;
+            font-size: 0.8em;
+            text-transform: uppercase;
+        }
+
+        /* Clase utilitaria para ocultar */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Aviso breve flotante (sin alert) */
+        #toast {
+            position: fixed;
+            top: 3vh;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(24, 24, 27, 0.92);
+            color: #e5e5e5;
+            border: 1px solid #3f3f46;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            z-index: 60;
             opacity: 0;
-            transform: translateY(20px);
-            visibility: hidden;
             pointer-events: none;
+            transition: opacity 0.25s ease;
         }
 
-        /* Estilo personalizado para el slider de brillo */
-        input[type="range"].brightness-slider {
-            -webkit-appearance: none;
-            appearance: none;
+        #toast.visible {
+            opacity: 1;
+        }
+
+        /* Panel inferior de controles (oculto por defecto) */
+        #controls-panel {
+            position: fixed;
+            left: 50%;
+            bottom: 2vh;
+            transform: translateX(-50%);
+            width: 94vw;
+            max-width: 720px;
+            background: rgba(18, 18, 20, 0.95);
+            border: 1px solid #2e2e32;
+            border-radius: 16px;
+            padding: 12px 14px;
+            z-index: 50;
+            color: #e4e4e7;
+            font-size: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .ctrl-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+        }
+
+        .ctrl-row + .ctrl-row {
+            border-top: 1px solid rgba(63, 63, 70, 0.6);
+        }
+
+        .ctrl-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ctrl-label {
+            color: #a1a1aa;
+            font-size: 12px;
+            margin-right: 4px;
+        }
+
+        .btn {
             background: #27272a;
-            height: 6px;
-            border-radius: 9999px;
+            color: #f4f4f5;
+            border: 1px solid #3f3f46;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn:active {
+            background: #3f3f46;
+        }
+
+        input[type="range"] {
+            width: 110px;
+            accent-color: #a1a1aa;
+        }
+
+        select, input[type="text"], input[type="number"] {
+            background: #18181b;
+            color: #f4f4f5;
+            border: 1px solid #3f3f46;
+            border-radius: 8px;
+            padding: 5px 8px;
+            font-size: 12px;
             outline: none;
         }
-        input[type="range"].brightness-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 20px;
-            height: 20px;
+
+        .color-dot {
+            width: 22px;
+            height: 22px;
             border-radius: 50%;
-            background: #e4e4e7;
+            border: 2px solid transparent;
             cursor: pointer;
-            box-shadow: 0 0 6px rgba(0,0,0,0.6);
-        }
-        input[type="range"].brightness-slider::-moz-range-thumb {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #e4e4e7;
-            cursor: pointer;
-            border: none;
+            display: inline-block;
         }
 
-        /* Animación sutil para los dos puntos */
-        @keyframes pulse-colon {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.35; }
-        }
-        .colon-blink {
-            animation: pulse-colon 1s infinite ease-in-out;
-        }
-
-        /* Botón de color activo */
         .color-dot.active {
-            transform: scale(1.2);
-            box-shadow: 0 0 0 2px #000, 0 0 0 4px #a1a1aa;
+            border-color: #ffffff;
+            transform: scale(1.12);
+        }
+
+        #wakelock-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #a1a1aa;
+            font-size: 11px;
+        }
+
+        #wakelock-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #52525b;
+            display: inline-block;
+        }
+
+        #custom-coords-row {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        #custom-city {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        #custom-lat, #custom-lon {
+            width: 86px;
+        }
+
+        #weather-updated {
+            color: #71717a;
+            font-size: 11px;
+        }
+
+        /* Ajustes si se abre en vertical (portrait) */
+        @media (orientation: portrait) {
+            #hours, #minutes, #colon {
+                font-size: 20vw;
+            }
+            #seconds {
+                font-size: 7vw;
+            }
+            #ampm {
+                font-size: 4vw;
+            }
+            #date-display {
+                font-size: 4.5vw;
+            }
+            #weather-display {
+                font-size: 3.8vw;
+            }
+            #weather-icon {
+                width: 4.6vw;
+                height: 4.6vw;
+            }
         }
     </style>
 </head>
-<body class="bg-black text-zinc-200 flex items-center justify-center relative cursor-pointer" id="main-area">
+<body>
+    <!-- Aviso temporal -->
+    <div id="toast"></div>
 
-    <!-- Contenedor principal del reloj (sujeto a desplazamiento anti-burn-in) -->
-    <div id="clock-wrapper" class="flex flex-col items-center justify-center w-full px-4 text-center select-none pointer-events-none" style="color: #e5e5e5; opacity: 0.85;">
-        
-        <!-- Hora principal -->
-        <div class="flex items-baseline justify-center w-full">
-            <span id="hours" class="clock-font font-bold tracking-tight" style="font-size: clamp(4.5rem, 23vw, 18rem);">00</span>
-            <span id="colon" class="clock-font font-bold mx-1 sm:mx-2" style="font-size: clamp(4.5rem, 21vw, 16rem);">:</span>
-            <span id="minutes" class="clock-font font-bold tracking-tight" style="font-size: clamp(4.5rem, 23vw, 18rem);">00</span>
-            
-            <!-- Bloque lateral para segundos y AM/PM -->
-            <div class="flex flex-col items-start justify-end ml-2 sm:ml-4 pb-2 sm:pb-4 space-y-1">
-                <span id="ampm" class="hidden font-semibold tracking-widest uppercase opacity-80" style="font-size: clamp(1rem, 3.5vw, 2.5rem);">AM</span>
-                <span id="seconds" class="clock-font font-medium opacity-75" style="font-size: clamp(1.5rem, 6vw, 4.5rem);">00</span>
+    <!-- Contenedor principal del reloj -->
+    <div id="app">
+        <div id="clock-row">
+            <span id="hours">00</span><span id="colon">:</span><span id="minutes">00</span>
+            <div id="side-info">
+                <span id="seconds">00</span>
+                <span id="ampm" class="hidden">AM</span>
             </div>
         </div>
 
-        <!-- Fecha completa en español -->
-        <div id="date-display" class="mt-2 sm:mt-4 font-medium tracking-widest uppercase opacity-80" style="font-size: clamp(0.9rem, 3.4vw, 2.4rem);">
-            CARGANDO FECHA...
+        <div id="date-display">Cargando fecha...</div>
+
+        <div id="weather-display">
+            <span id="weather-icon"></span>
+            <span id="weather-temp">--°C</span>
+            <span class="w-sep">·</span>
+            <span id="weather-desc">Cargando...</span>
+            <span id="weather-city"></span>
         </div>
     </div>
 
-    <!-- Aviso flotante sutil (para Wake Lock o Pantalla Completa) -->
-    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 bg-zinc-900/90 text-zinc-200 text-xs sm:text-sm px-4 py-2 rounded-full border border-zinc-800 opacity-0 pointer-events-none transition-opacity duration-300 z-50">
-        Mensaje
-    </div>
-
-    <!-- Indicador inicial sutil de que se puede tocar la pantalla -->
-    <div id="tap-hint" class="fixed bottom-4 left-1/2 -translate-x-1/2 text-zinc-600 text-xs tracking-wide pointer-events-none transition-opacity duration-1000">
-        Tocá la pantalla para ver los controles
-    </div>
-
-    <!-- Panel de controles flotante (se muestra/oculta al tocar) -->
-    <div id="controls-panel" class="hidden-ui fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 w-[94%] max-w-2xl bg-zinc-950/90 backdrop-blur-md border border-zinc-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-3 z-40 shadow-2xl cursor-default">
-        
-        <!-- Fila superior: Brillo y botones de formato -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            
-            <!-- Control de brillo (opacidad de los números) -->
-            <div class="flex items-center gap-2.5 flex-1 min-w-[160px]">
-                <svg class="w-5 h-5 text-zinc-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                </svg>
-                <input type="range" id="brightness-range" class="brightness-slider w-full" min="15" max="100" value="85" aria-label="Brillo">
-                <span id="brightness-val" class="text-xs text-zinc-400 w-9 text-right font-mono">85%</span>
+    <!-- Panel inferior de controles (se abre al tocar la pantalla) -->
+    <div id="controls-panel" class="hidden">
+        <!-- Fila 1: Brillo y botones de formato -->
+        <div class="ctrl-row">
+            <div class="ctrl-group">
+                <span class="ctrl-label">Brillo:</span>
+                <input type="range" id="brightness-range" min="15" max="100" value="85">
+                <span id="brightness-val" class="ctrl-label">85%</span>
             </div>
-
-            <!-- Botones de opciones -->
-            <div class="flex items-center gap-2">
-                <button id="toggle-format" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
-                    24H
-                </button>
-                <button id="toggle-seconds" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
-                    Seg: ON
-                </button>
-                <button id="toggle-fullscreen" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
-                    </svg>
-                    <span class="hidden sm:inline">Pantalla</span>
-                </button>
+            <div class="ctrl-group">
+                <button type="button" id="toggle-format" class="btn">24H</button>
+                <button type="button" id="toggle-seconds" class="btn">Seg: ON</button>
+                <button type="button" id="toggle-weather" class="btn">Clima: ON</button>
+                <button type="button" id="toggle-fullscreen" class="btn">Pantalla completa</button>
             </div>
         </div>
 
-        <!-- Fila inferior: Selector de color y estado Wake Lock -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-800/80">
-            <div class="flex items-center gap-3">
-                <span class="text-xs text-zinc-400">Color:</span>
-                <div class="flex items-center gap-2.5" id="color-picker">
-                    <button class="color-dot w-6 h-6 rounded-full transition-transform active" data-color="#e5e5e5" style="background-color: #e5e5e5;" title="Blanco suave"></button>
-                    <button class="color-dot w-6 h-6 rounded-full transition-transform" data-color="#fbbf24" style="background-color: #fbbf24;" title="Ámbar cálido"></button>
-                    <button class="color-dot w-6 h-6 rounded-full transition-transform" data-color="#ef4444" style="background-color: #ef4444;" title="Rojo nocturno"></button>
-                    <button class="color-dot w-6 h-6 rounded-full transition-transform" data-color="#22c55e" style="background-color: #22c55e;" title="Verde retro"></button>
-                    <button class="color-dot w-6 h-6 rounded-full transition-transform" data-color="#38bdf8" style="background-color: #38bdf8;" title="Azul cielo"></button>
-                </div>
+        <!-- Fila 2: Color y estado Wake Lock -->
+        <div class="ctrl-row">
+            <div class="ctrl-group" id="color-picker">
+                <span class="ctrl-label">Color:</span>
+                <button type="button" class="color-dot active" data-color="#e5e5e5" style="background-color:#e5e5e5;" title="Blanco suave"></button>
+                <button type="button" class="color-dot" data-color="#fbbf24" style="background-color:#fbbf24;" title="Ámbar cálido"></button>
+                <button type="button" class="color-dot" data-color="#ef4444" style="background-color:#ef4444;" title="Rojo nocturno"></button>
+                <button type="button" class="color-dot" data-color="#22c55e" style="background-color:#22c55e;" title="Verde retro"></button>
+                <button type="button" class="color-dot" data-color="#38bdf8" style="background-color:#38bdf8;" title="Cian"></button>
             </div>
-
-            <!-- Estado de Screen Wake Lock -->
-            <div class="flex items-center gap-1.5 text-[11px] text-zinc-400" id="wakelock-status">
-                <span id="wakelock-dot" class="w-2 h-2 rounded-full bg-zinc-600"></span>
+            <div id="wakelock-status">
+                <span id="wakelock-dot"></span>
                 <span id="wakelock-text">Pantalla activa: verificando...</span>
+            </div>
+        </div>
+
+        <!-- Fila 3: Clima -->
+        <div class="ctrl-row">
+            <div class="ctrl-group">
+                <span class="ctrl-label">Clima:</span>
+                <select id="city-select">
+                    <option value="-34.6037,-58.3816,Buenos Aires">Buenos Aires</option>
+                    <option value="-31.4667,-64.5667,Icho Cruz, Cba">Icho Cruz, Córdoba</option>
+                    <option value="custom">Personalizada...</option>
+                </select>
+                <span id="weather-updated"></span>
+            </div>
+            <div class="ctrl-group">
+                <button type="button" id="btn-geolocate" class="btn">Usar mi ubicación</button>
+                <button type="button" id="btn-refresh-weather" class="btn">Actualizar</button>
+            </div>
+            <div id="custom-coords-row" class="hidden">
+                <input type="text" id="custom-city" placeholder="Ciudad">
+                <input type="number" step="any" id="custom-lat" placeholder="Lat">
+                <input type="number" step="any" id="custom-lon" placeholder="Lon">
+                <button type="button" id="btn-save-coords" class="btn">Guardar</button>
             </div>
         </div>
     </div>
 
     <script>
-        // --- Referencias al DOM ---
-        const mainArea = document.getElementById('main-area');
-        const clockWrapper = document.getElementById('clock-wrapper');
-        const hoursEl = document.getElementById('hours');
-        const minutesEl = document.getElementById('minutes');
-        const secondsEl = document.getElementById('seconds');
-        const ampmEl = document.getElementById('ampm');
-        const dateEl = document.getElementById('date-display');
-        
-        const controlsPanel = document.getElementById('controls-panel');
-        const tapHint = document.getElementById('tap-hint');
-        const toastEl = document.getElementById('toast');
-        
-        const brightnessRange = document.getElementById('brightness-range');
-        const brightnessVal = document.getElementById('brightness-val');
-        const toggleFormatBtn = document.getElementById('toggle-format');
-        const toggleSecondsBtn = document.getElementById('toggle-seconds');
-        const toggleFullscreenBtn = document.getElementById('toggle-fullscreen');
-        const colorDots = document.querySelectorAll('.color-dot');
-        
-        const wakelockDot = document.getElementById('wakelock-dot');
-        const wakelockText = document.getElementById('wakelock-text');
+        (function () {
+            // Referencias al DOM
+            var appEl = document.getElementById('app');
+            var hoursEl = document.getElementById('hours');
+            var minutesEl = document.getElementById('minutes');
+            var secondsEl = document.getElementById('seconds');
+            var ampmEl = document.getElementById('ampm');
+            var sideInfoEl = document.getElementById('side-info');
+            var dateEl = document.getElementById('date-display');
 
-        // --- Estado de la aplicación (guardado en localStorage) ---
-        let state = {
-            is24h: true,
-            showSeconds: true,
-            brightness: 85,
-            color: '#e5e5e5'
-        };
+            var weatherDisplay = document.getElementById('weather-display');
+            var weatherIconEl = document.getElementById('weather-icon');
+            var weatherTempEl = document.getElementById('weather-temp');
+            var weatherDescEl = document.getElementById('weather-desc');
+            var weatherCityEl = document.getElementById('weather-city');
+            var weatherUpdatedEl = document.getElementById('weather-updated');
 
-        try {
-            const saved = localStorage.getItem('relojMesaConfig');
-            if (saved) {
-                state = { ...state, ...JSON.parse(saved) };
+            var controlsPanel = document.getElementById('controls-panel');
+            var toastEl = document.getElementById('toast');
+
+            var brightnessRange = document.getElementById('brightness-range');
+            var brightnessVal = document.getElementById('brightness-val');
+            var toggleFormatBtn = document.getElementById('toggle-format');
+            var toggleSecondsBtn = document.getElementById('toggle-seconds');
+            var toggleWeatherBtn = document.getElementById('toggle-weather');
+            var toggleFullscreenBtn = document.getElementById('toggle-fullscreen');
+
+            var citySelect = document.getElementById('city-select');
+            var btnGeolocate = document.getElementById('btn-geolocate');
+            var btnRefreshWeather = document.getElementById('btn-refresh-weather');
+            var customCoordsRow = document.getElementById('custom-coords-row');
+            var customCityInput = document.getElementById('custom-city');
+            var customLatInput = document.getElementById('custom-lat');
+            var customLonInput = document.getElementById('custom-lon');
+            var btnSaveCoords = document.getElementById('btn-save-coords');
+            var colorDots = document.querySelectorAll('.color-dot');
+
+            var wakelockDot = document.getElementById('wakelock-dot');
+            var wakelockText = document.getElementById('wakelock-text');
+
+            var STORAGE_KEY = 'reloj_mesa_nocturno_v1';
+            var hideControlsTimer = null;
+            var toastTimer = null;
+            var wakeLockSentinel = null;
+
+            // Estado por defecto
+            var state = {
+                is24h: true,
+                showSeconds: true,
+                showWeather: true,
+                brightness: 85,
+                color: '#e5e5e5',
+                lat: -34.6037,
+                lon: -58.3816,
+                city: 'Buenos Aires',
+                weatherCache: null
+            };
+
+            function loadState() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        for (var key in parsed) {
+                            if (Object.prototype.hasOwnProperty.call(parsed, key)) {
+                                state[key] = parsed[key];
+                            }
+                        }
+                    }
+                } catch (e) {
+                    // Ignorar si localStorage no está disponible
+                }
             }
-        } catch (e) {
-            console.warn('No se pudo leer localStorage:', e);
-        }
 
-        function saveState() {
-            try {
-                localStorage.setItem('relojMesaConfig', JSON.stringify(state));
-            } catch (e) {
-                console.warn('No se pudo guardar en localStorage:', e);
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    // Ignorar si localStorage está lleno o bloqueado
+                }
             }
-        }
 
-        // --- Aplicar configuración inicial ---
-        function applySettings() {
-            // Color
-            clockWrapper.style.color = state.color;
-            colorDots.forEach(dot => {
-                dot.classList.toggle('active', dot.dataset.color === state.color);
+            function pad(n) {
+                return n < 10 ? '0' + n : String(n);
+            }
+
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add('visible');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toastEl.classList.remove('visible');
+                }, 2600);
+            }
+
+            // Nombres en español
+            var dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+            var meses = [
+                'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+                'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+            ];
+
+            function updateClock() {
+                var now = new Date();
+                var h = now.getHours();
+                var m = now.getMinutes();
+                var s = now.getSeconds();
+
+                if (state.is24h) {
+                    hoursEl.textContent = pad(h);
+                    ampmEl.classList.add('hidden');
+                } else {
+                    var suffix = h >= 12 ? 'PM' : 'AM';
+                    var h12 = h % 12;
+                    if (h12 === 0) h12 = 12;
+                    hoursEl.textContent = pad(h12);
+                    ampmEl.textContent = suffix;
+                    ampmEl.classList.remove('hidden');
+                }
+
+                minutesEl.textContent = pad(m);
+                secondsEl.textContent = pad(s);
+
+                var showSide = state.showSeconds || !state.is24h;
+                sideInfoEl.classList.toggle('hidden', !showSide);
+
+                var fechaTexto = dias[now.getDay()] + ', ' + now.getDate() + ' de ' + meses[now.getMonth()] + ' de ' + now.getFullYear();
+                dateEl.textContent = fechaTexto;
+            }
+
+            // Protección anti-burn-in: desplaza sutilmente el reloj unos píxeles cada minuto
+            function applyBurnInShift() {
+                var dx = Math.floor(Math.random() * 13) - 6; // -6px a +6px
+                var dy = Math.floor(Math.random() * 13) - 6;
+                appEl.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+            }
+
+            // Descripciones WMO en español
+            var wmoDescriptions = {
+                0: 'Despejado',
+                1: 'Mayormente despejado',
+                2: 'Parcialmente nublado',
+                3: 'Nublado',
+                45: 'Niebla',
+                48: 'Niebla',
+                51: 'Llovizna',
+                53: 'Llovizna',
+                55: 'Llovizna',
+                56: 'Llovizna',
+                57: 'Llovizna',
+                61: 'Lluvia',
+                63: 'Lluvia',
+                65: 'Lluvia',
+                66: 'Lluvia',
+                67: 'Lluvia',
+                71: 'Nieve',
+                73: 'Nieve',
+                75: 'Nieve',
+                77: 'Nieve',
+                80: 'Chaparrones',
+                81: 'Chaparrones',
+                82: 'Chaparrones',
+                85: 'Nieve',
+                86: 'Nieve',
+                95: 'Tormenta',
+                96: 'Tormenta',
+                99: 'Tormenta'
+            };
+
+            function getWeatherSvg(code) {
+                if (code === 0) {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+                }
+                if (code === 1 || code === 2) {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.9 12.6a4 4 0 0 0-5.9-4.1"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></svg>';
+                }
+                if (code === 3 || code === 45 || code === 48) {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"/></svg>';
+                }
+                if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M8 19v2M12 19v2M16 19v2"/></svg>';
+                }
+                if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M8 19h.01M12 19h.01M16 19h.01M10 22h.01M14 22h.01"/></svg>';
+                }
+                if (code >= 95 && code <= 99) {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;"><path d="M6 16.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 .5 9"/><path d="m13 12-3 5h4l-3 5"/></svg>';
+                }
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"/></svg>';
+            }
+
+            function renderWeatherFromCache() {
+                if (!state.weatherCache) {
+                    weatherIconEl.innerHTML = getWeatherSvg(3);
+                    weatherTempEl.textContent = '--°C';
+                    weatherDescEl.textContent = 'Sin datos';
+                    weatherCityEl.textContent = state.city ? ' · ' + state.city : '';
+                    weatherUpdatedEl.textContent = '';
+                    return;
+                }
+                var c = state.weatherCache;
+                weatherIconEl.innerHTML = getWeatherSvg(c.code);
+                weatherTempEl.textContent = Math.round(c.temp) + '°C';
+                weatherDescEl.textContent = wmoDescriptions[c.code] || 'Variable';
+                weatherCityEl.textContent = c.city ? ' · ' + c.city : '';
+                if (c.updatedAt) {
+                    var d = new Date(c.updatedAt);
+                    weatherUpdatedEl.textContent = 'Act: ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+                }
+            }
+
+            function syncCitySelect() {
+                var preset = state.lat + ',' + state.lon + ',' + state.city;
+                var matched = false;
+                for (var i = 0; i < citySelect.options.length; i++) {
+                    if (citySelect.options[i].value === preset) {
+                        citySelect.value = preset;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) {
+                    citySelect.value = 'custom';
+                    customCityInput.value = state.city || '';
+                    customLatInput.value = state.lat;
+                    customLonInput.value = state.lon;
+                }
+                customCoordsRow.classList.toggle('hidden', citySelect.value !== 'custom');
+            }
+
+            function fetchWeather(manual) {
+                if (!state.showWeather && !manual) return;
+                var url = 'https://api.open-meteo.com/v1/forecast?latitude=' +
+                    encodeURIComponent(state.lat) +
+                    '&longitude=' + encodeURIComponent(state.lon) +
+                    '&current=temperature_2m,weather_code&timezone=auto';
+
+                if (typeof fetch !== 'function') {
+                    // Respaldo XMLHttpRequest para navegadores muy antiguos
+                    try {
+                        var xhr = new XMLHttpRequest();
+                        xhr.open('GET', url, true);
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState === 4) {
+                                if (xhr.status === 200) {
+                                    var data = JSON.parse(xhr.responseText);
+                                    if (data && data.current && typeof data.current.temperature_2m === 'number') {
+                                        state.weatherCache = {
+                                            temp: data.current.temperature_2m,
+                                            code: data.current.weather_code,
+                                            updatedAt: Date.now(),
+                                            city: state.city
+                                        };
+                                        saveState();
+                                        renderWeatherFromCache();
+                                        if (manual) showToast('Clima actualizado');
+                                    }
+                                } else if (manual) {
+                                    showToast('No se pudo actualizar el clima');
+                                }
+                            }
+                        };
+                        xhr.send();
+                    } catch (e) {
+                        if (manual) showToast('No se pudo actualizar el clima');
+                    }
+                    return;
+                }
+
+                fetch(url)
+                    .then(function (res) {
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        return res.json();
+                    })
+                    .then(function (data) {
+                        if (data && data.current && typeof data.current.temperature_2m === 'number') {
+                            state.weatherCache = {
+                                temp: data.current.temperature_2m,
+                                code: data.current.weather_code,
+                                updatedAt: Date.now(),
+                                city: state.city
+                            };
+                            saveState();
+                            renderWeatherFromCache();
+                            if (manual) showToast('Clima actualizado');
+                        }
+                    })
+                    .catch(function () {
+                        renderWeatherFromCache();
+                        if (manual) showToast('No se pudo actualizar el clima');
+                    });
+            }
+
+            // Screen Wake Lock API (estado discreto dentro del panel)
+            function requestWakeLock() {
+                if (!('wakeLock' in navigator) || !navigator.wakeLock || !navigator.wakeLock.request) {
+                    wakelockDot.style.background = '#71717a';
+                    wakelockText.textContent = 'Wake Lock no disponible en este navegador';
+                    return;
+                }
+                navigator.wakeLock.request('screen')
+                    .then(function (sentinel) {
+                        wakeLockSentinel = sentinel;
+                        wakelockDot.style.background = '#22c55e';
+                        wakelockText.textContent = 'Pantalla activa (Wake Lock ON)';
+                        sentinel.addEventListener('release', function () {
+                            wakelockDot.style.background = '#eab308';
+                            wakelockText.textContent = 'Pantalla activa en pausa';
+                        });
+                    })
+                    .catch(function () {
+                        wakelockDot.style.background = '#71717a';
+                        wakelockText.textContent = 'Wake Lock no disponible';
+                    });
+            }
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible' && wakeLockSentinel === null) {
+                    requestWakeLock();
+                }
             });
 
-            // Brillo
-            clockWrapper.style.opacity = (state.brightness / 100).toFixed(2);
-            brightnessRange.value = state.brightness;
-            brightnessVal.textContent = `${state.brightness}%`;
+            function applySettings() {
+                // Brillo por opacidad (ideal para pantallas LCD/OLED en negro puro)
+                var b = Math.max(15, Math.min(100, Number(state.brightness) || 85));
+                appEl.style.opacity = String(b / 100);
+                brightnessRange.value = String(b);
+                brightnessVal.textContent = b + '%';
 
-            // Formato 24h / 12h
-            toggleFormatBtn.textContent = state.is24h ? '24H' : '12H';
-            ampmEl.classList.toggle('hidden', state.is24h);
+                // Color
+                appEl.style.color = state.color;
+                for (var i = 0; i < colorDots.length; i++) {
+                    var dot = colorDots[i];
+                    dot.classList.toggle('active', dot.getAttribute('data-color') === state.color);
+                }
 
-            // Segundos
-            toggleSecondsBtn.textContent = state.showSeconds ? 'Seg: ON' : 'Seg: OFF';
-            secondsEl.classList.toggle('hidden', !state.showSeconds);
+                // Formato 24h / 12h
+                toggleFormatBtn.textContent = state.is24h ? '24H' : '12H';
 
-            updateClock();
-        }
+                // Segundos
+                toggleSecondsBtn.textContent = state.showSeconds ? 'Seg: ON' : 'Seg: OFF';
+                secondsEl.classList.toggle('hidden', !state.showSeconds);
 
-        // --- Actualizar hora y fecha en español (Argentina) ---
-        const diasSemana = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
-        const meses = [
-            'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
-            'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
-        ];
+                // Clima
+                toggleWeatherBtn.textContent = state.showWeather ? 'Clima: ON' : 'Clima: OFF';
+                weatherDisplay.classList.toggle('hidden', !state.showWeather);
 
-        function pad(n) {
-            return n < 10 ? '0' + n : n;
-        }
-
-        function updateClock() {
-            const now = new Date();
-            let h = now.getHours();
-            const m = now.getMinutes();
-            const s = now.getSeconds();
-
-            if (!state.is24h) {
-                const isPM = h >= 12;
-                ampmEl.textContent = isPM ? 'PM' : 'AM';
-                h = h % 12;
-                if (h === 0) h = 12;
+                syncCitySelect();
+                renderWeatherFromCache();
+                updateClock();
             }
 
-            hoursEl.textContent = pad(h);
-            minutesEl.textContent = pad(m);
-            secondsEl.textContent = pad(s);
-
-            const diaNombre = diasSemana[now.getDay()];
-            const diaNum = now.getDate();
-            const mesNombre = meses[now.getMonth()];
-            const anio = now.getFullYear();
-
-            dateEl.textContent = `${diaNombre}, ${diaNum} DE ${mesNombre} DE ${anio}`;
-        }
-
-        // --- Protección anti-burn-in (desplazamiento sutil cada 2 minutos) ---
-        function applyBurnInShift() {
-            // Desplaza el reloj suavemente hasta ±12px en X y ±10px en Y
-            const x = Math.floor(Math.random() * 25) - 12;
-            const y = Math.floor(Math.random() * 21) - 10;
-            clockWrapper.style.transform = `translate(${x}px, ${y}px)`;
-        }
-
-        // --- Notificación sutil (Toast) ---
-        let toastTimeout;
-        function showToast(msg) {
-            toastEl.textContent = msg;
-            toastEl.classList.remove('opacity-0');
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toastEl.classList.add('opacity-0');
-            }, 2500);
-        }
-
-        // --- Mostrar / ocultar controles al tocar la pantalla ---
-        let hideControlsTimeout;
-        function showControlsTemporarily() {
-            controlsPanel.classList.remove('hidden-ui');
-            tapHint.style.opacity = '0';
-            resetHideTimer();
-        }
-
-        function resetHideTimer() {
-            clearTimeout(hideControlsTimeout);
-            hideControlsTimeout = setTimeout(() => {
-                controlsPanel.classList.add('hidden-ui');
-            }, 6000);
-        }
-
-        mainArea.addEventListener('click', (e) => {
-            // Si el toque fue dentro del panel de controles, solo reiniciamos el temporizador
-            if (controlsPanel.contains(e.target)) {
-                resetHideTimer();
-                return;
+            // Auto-ocultar panel tras 6 segundos de inactividad
+            function resetControlsTimer() {
+                if (hideControlsTimer) clearTimeout(hideControlsTimer);
+                hideControlsTimer = setTimeout(function () {
+                    controlsPanel.classList.add('hidden');
+                }, 6000);
             }
-            if (controlsPanel.classList.contains('hidden-ui')) {
-                showControlsTemporarily();
-            } else {
-                controlsPanel.classList.add('hidden-ui');
-                clearTimeout(hideControlsTimeout);
+
+            function toggleControlsPanel() {
+                if (controlsPanel.classList.contains('hidden')) {
+                    controlsPanel.classList.remove('hidden');
+                    resetControlsTimer();
+                } else {
+                    controlsPanel.classList.add('hidden');
+                    if (hideControlsTimer) clearTimeout(hideControlsTimer);
+                }
             }
-        });
 
-        // Evitar que los clics en el panel cierren el panel
-        controlsPanel.addEventListener('input', resetHideTimer);
-        controlsPanel.addEventListener('click', (e) => {
-            e.stopPropagation();
-            resetHideTimer();
-        });
+            appEl.addEventListener('click', toggleControlsPanel);
+            controlsPanel.addEventListener('click', function (e) {
+                e.stopPropagation();
+                resetControlsTimer();
+            });
+            controlsPanel.addEventListener('input', resetControlsTimer);
 
-        // --- Listeners de controles ---
-        brightnessRange.addEventListener('input', (e) => {
-            state.brightness = parseInt(e.target.value, 10);
-            clockWrapper.style.opacity = (state.brightness / 100).toFixed(2);
-            brightnessVal.textContent = `${state.brightness}%`;
-            saveState();
-        });
+            brightnessRange.addEventListener('input', function () {
+                state.brightness = Number(brightnessRange.value);
+                appEl.style.opacity = String(state.brightness / 100);
+                brightnessVal.textContent = state.brightness + '%';
+                saveState();
+            });
 
-        toggleFormatBtn.addEventListener('click', () => {
-            state.is24h = !state.is24h;
-            applySettings();
-            saveState();
-        });
-
-        toggleSecondsBtn.addEventListener('click', () => {
-            state.showSeconds = !state.showSeconds;
-            applySettings();
-            saveState();
-        });
-
-        colorDots.forEach(dot => {
-            dot.addEventListener('click', () => {
-                state.color = dot.dataset.color;
+            toggleFormatBtn.addEventListener('click', function () {
+                state.is24h = !state.is24h;
                 applySettings();
                 saveState();
             });
-        });
 
-        // --- Pantalla completa (Fullscreen API) ---
-        toggleFullscreenBtn.addEventListener('click', () => {
-            try {
-                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                    const elem = document.documentElement;
-                    if (elem.requestFullscreen) {
-                        elem.requestFullscreen();
-                    } else if (elem.webkitRequestFullscreen) {
-                        elem.webkitRequestFullscreen();
+            toggleSecondsBtn.addEventListener('click', function () {
+                state.showSeconds = !state.showSeconds;
+                applySettings();
+                saveState();
+            });
+
+            toggleWeatherBtn.addEventListener('click', function () {
+                state.showWeather = !state.showWeather;
+                applySettings();
+                saveState();
+                if (state.showWeather) fetchWeather(false);
+            });
+
+            toggleFullscreenBtn.addEventListener('click', function () {
+                var docEl = document.documentElement;
+                var isFs = document.fullscreenElement || document.webkitFullscreenElement;
+                if (!isFs) {
+                    if (docEl.requestFullscreen) {
+                        docEl.requestFullscreen().catch(function () {
+                            showToast('Pantalla completa no disponible');
+                        });
+                    } else if (docEl.webkitRequestFullscreen) {
+                        docEl.webkitRequestFullscreen();
                     } else {
-                        showToast('Tu navegador no soporta pantalla completa');
+                        showToast('Pantalla completa no disponible');
                     }
                 } else {
                     if (document.exitFullscreen) {
@@ -392,52 +826,83 @@
                         document.webkitExitFullscreen();
                     }
                 }
-            } catch (err) {
-                showToast('No se pudo cambiar pantalla completa');
+            });
+
+            for (var i = 0; i < colorDots.length; i++) {
+                colorDots[i].addEventListener('click', function () {
+                    state.color = this.getAttribute('data-color');
+                    applySettings();
+                    saveState();
+                });
             }
-        });
 
-        // --- Screen Wake Lock API (evitar que la pantalla se apague) ---
-        let wakeLock = null;
-
-        async function requestWakeLock() {
-            if ('wakeLock' in navigator) {
-                try {
-                    wakeLock = await navigator.wakeLock.request('screen');
-                    wakelockDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-                    wakelockText.textContent = 'Pantalla siempre activa';
-                    
-                    wakeLock.addEventListener('release', () => {
-                        wakelockDot.className = 'w-2 h-2 rounded-full bg-amber-500';
-                        wakelockText.textContent = 'Pantalla activa: en pausa';
-                    });
-                } catch (err) {
-                    wakelockDot.className = 'w-2 h-2 rounded-full bg-zinc-600';
-                    wakelockText.textContent = 'Wake Lock no disponible';
+            citySelect.addEventListener('change', function () {
+                if (citySelect.value === 'custom') {
+                    customCoordsRow.classList.remove('hidden');
+                    customCityInput.value = state.city || '';
+                    customLatInput.value = state.lat;
+                    customLonInput.value = state.lon;
+                    return;
                 }
-            } else {
-                wakelockDot.className = 'w-2 h-2 rounded-full bg-zinc-600';
-                wakelockText.textContent = 'Sin soporte Wake Lock';
-            }
-        }
+                customCoordsRow.classList.add('hidden');
+                var parts = citySelect.value.split(',');
+                state.lat = parseFloat(parts[0]);
+                state.lon = parseFloat(parts[1]);
+                state.city = parts.slice(2).join(',');
+                saveState();
+                fetchWeather(true);
+            });
 
-        // Re-activar Wake Lock si el usuario vuelve a la pestaña
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                requestWakeLock();
-            }
-        });
+            btnSaveCoords.addEventListener('click', function () {
+                var lat = parseFloat(customLatInput.value);
+                var lon = parseFloat(customLonInput.value);
+                var city = (customCityInput.value || '').trim() || 'Mi ubicación';
+                if (isNaN(lat) || isNaN(lon)) {
+                    showToast('Coordenadas inválidas');
+                    return;
+                }
+                state.lat = lat;
+                state.lon = lon;
+                state.city = city;
+                saveState();
+                fetchWeather(true);
+            });
 
-        // --- Inicialización ---
-        applySettings();
-        setInterval(updateClock, 1000);
-        setInterval(applyBurnInShift, 120000); // Cada 2 minutos
-        requestWakeLock();
+            btnRefreshWeather.addEventListener('click', function () {
+                fetchWeather(true);
+            });
 
-        // Ocultar la pista inicial después de 5 segundos
-        setTimeout(() => {
-            tapHint.style.opacity = '0';
-        }, 5000);
+            btnGeolocate.addEventListener('click', function () {
+                if (!('geolocation' in navigator)) {
+                    showToast('Geolocalización no disponible');
+                    return;
+                }
+                showToast('Obteniendo ubicación...');
+                navigator.geolocation.getCurrentPosition(
+                    function (pos) {
+                        state.lat = Number(pos.coords.latitude.toFixed(4));
+                        state.lon = Number(pos.coords.longitude.toFixed(4));
+                        state.city = 'Mi ubicación';
+                        saveState();
+                        syncCitySelect();
+                        fetchWeather(true);
+                    },
+                    function () {
+                        showToast('No se pudo obtener la ubicación');
+                    },
+                    { timeout: 10000 }
+                );
+            });
+
+            // Inicialización
+            loadState();
+            applySettings();
+            setInterval(updateClock, 1000);
+            setInterval(applyBurnInShift, 60000);
+            fetchWeather(false);
+            setInterval(function () { fetchWeather(false); }, 1200000);
+            requestWakeLock();
+        })();
     </script>
 </body>
 </html>
