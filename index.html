@@ -29,10 +29,9 @@
       flex-direction: column;
       justify-content: space-between;
       padding: 2.5vh 4vw 2.5vh 4vw;
-      transition: transform 1s ease, filter 0.2s ease;
+      transition: transform 1s ease, filter 0.2s ease, color 0.3s ease;
     }
 
-    /* FILA SUPERIOR: Clima grande a la izq, Fecha y Día al doble a la der */
     #top-row {
       display: flex;
       justify-content: space-between;
@@ -103,7 +102,6 @@
       line-height: 1;
     }
 
-    /* CENTRO: Números normales grandes separados por : fijos */
     #clock-row {
       display: flex;
       align-items: center;
@@ -137,7 +135,6 @@
       opacity: 0.95;
     }
 
-    /* FILA INFERIOR: Segundos a la der */
     #bottom-row {
       display: flex;
       justify-content: flex-end;
@@ -155,7 +152,6 @@
       padding-right: 4vw;
     }
 
-    /* PANEL DE CONTROLES (OCULTO POR DEFECTO) */
     #controls {
       position: fixed;
       bottom: 0;
@@ -263,7 +259,7 @@
     <div class="ctrl-group">
       <div class="color-dot" data-color="#e6e6e6" style="background:#e6e6e6;" title="Blanco"></div>
       <div class="color-dot" data-color="#ff3b30" style="background:#ff3b30;" title="Rojo noche"></div>
-      <div class="color-dot" data-color="#ff9f0a" style="background:#ff9f0a;" title="Ámbar"></div>
+      <div class="color-dot" data-color="#ffd60a" style="background:#ffd60a;" title="Amarillo"></div>
       <div class="color-dot" data-color="#30d158" style="background:#30d158;" title="Verde"></div>
       <div class="color-dot" data-color="#0a84ff" style="background:#0a84ff;" title="Azul"></div>
     </div>
@@ -291,6 +287,9 @@
         city: 'Buenos Aires',
         weatherCache: null
       };
+
+      var NIGHT_COLOR = '#ffd60a';
+      var manualColorOverride = false;
 
       var state = Object.assign({}, DEFAULT_STATE);
       try {
@@ -334,11 +333,29 @@
 
       var DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
+      function applyNightSchedule(now) {
+        var h = now.getHours();
+        var isNightSchedule = (h >= 23 || h < 6);
+
+        if (isNightSchedule && !manualColorOverride) {
+          appEl.style.color = NIGHT_COLOR;
+          cityLabel.style.color = NIGHT_COLOR;
+        } else {
+          appEl.style.color = state.color;
+          cityLabel.style.color = isNightSchedule ? state.color : '#ffffff';
+          if (!isNightSchedule) {
+            manualColorOverride = false;
+          }
+        }
+      }
+
       function updateClock() {
         var now = new Date();
         var h = now.getHours();
         var m = now.getMinutes();
         var s = now.getSeconds();
+
+        applyNightSchedule(now);
 
         if (!state.is24h) {
           h = h % 12;
@@ -357,7 +374,6 @@
       }
 
       function applySettings() {
-        appEl.style.color = state.color;
         appEl.style.filter = 'brightness(' + state.brightness + '%)';
         brightnessInput.value = state.brightness;
 
@@ -502,6 +518,7 @@
       for (var i = 0; i < colorDots.length; i++) {
         colorDots[i].addEventListener('click', function () {
           state.color = this.getAttribute('data-color');
+          manualColorOverride = true;
           applySettings();
           saveState();
         });
@@ -560,7 +577,6 @@
         }
       }
 
-      // Anti burn-in cada 2 minutos
       setInterval(function () {
         var x = Math.floor(Math.random() * 9) - 4;
         var y = Math.floor(Math.random() * 9) - 4;
