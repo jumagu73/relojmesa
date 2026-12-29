@@ -335,7 +335,8 @@
 
       function applyNightSchedule(now) {
         var h = now.getHours();
-        var isNightSchedule = (h >= 23 || h < 6);
+        var m = now.getMinutes();
+        var isNightSchedule = (h >= 23 || h < 6 || (h === 6 && m < 30));
 
         if (isNightSchedule && !manualColorOverride) {
           appEl.style.color = NIGHT_COLOR;
