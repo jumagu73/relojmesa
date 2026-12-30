@@ -501,13 +501,13 @@
 
       var state = Object.assign({}, DEFAULT_STATE);
       try {
-        var saved = localStorage.getItem('reloj_mesa_suite_v4');
+        var saved = localStorage.getItem('reloj_mesa_suite_v5');
         if (saved) state = Object.assign({}, DEFAULT_STATE, JSON.parse(saved));
       } catch (e) {}
 
       function saveState() {
         try {
-          localStorage.setItem('reloj_mesa_suite_v4', JSON.stringify(state));
+          localStorage.setItem('reloj_mesa_suite_v5', JSON.stringify(state));
         } catch (e) {}
       }
 
@@ -885,9 +885,12 @@
           .then(function (data) {
             if (data && data.current_weather) {
               var cw = data.current_weather;
+              // 1. Actualiza primero la pantalla con los datos frescos
+              renderWeather(cw.temperature, cw.weathercode, state.city);
+
+              // 2. Luego guarda en localStorage sin pisar el valor actual durante la espera
               state.weatherCache = { temp: cw.temperature, code: cw.weathercode, city: state.city, ts: Date.now() };
               saveState();
-              renderWeather(cw.temperature, cw.weathercode, state.city);
             }
           })
           .catch(function () {
