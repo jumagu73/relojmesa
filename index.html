@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Reloj de Mesa</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      background-color: #000000;
+      color: #e6e6e6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #carousel {
+      display: flex;
+      flex-direction: row;
+      width: 400vw;
+      height: 100vh;
+      transform: translate3d(-100vw, 0, 0);
+      transition: transform 0.25s ease-out;
+      will-change: transform;
+    }
+
+    .page {
+      flex: 0 0 100vw;
+      width: 100vw;
+      min-width: 100vw;
+      max-width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Indicador de vista */
+    #page-dots {
+      position: fixed;
+      top: 1.2vh;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+      opacity: 0.65;
+    }
+
+    .page-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #555;
+      cursor: pointer;
+    }
+
+    .page-dot.active {
+      background: currentColor;
+      transform: scale(1.25);
+    }
+
+    /* PÁGINA 0: CLIMA DETALLADO + PRONÓSTICO 3 DÍAS */
+    #weather-page {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4.5vh 5vw 3.5vh 5vw;
+      gap: 2vh;
+    }
+
+    #wd-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    #wd-city {
+      font-size: 4.6vh;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    #wd-desc {
+      font-size: 3.4vh;
+      opacity: 0.75;
+      text-transform: capitalize;
+    }
+
+    #wd-current {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 3vw;
+    }
+
+    #wd-main {
+      display: flex;
+      align-items: center;
+      gap: 2.5vw;
+    }
+
+    #wd-icon {
+      width: 22vh;
+      height: 22vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #wd-icon svg {
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+    }
+
+    #wd-temp {
+      font-size: 20vh;
+      font-weight: 700;
+      line-height: 0.9;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #wd-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2vw;
+      flex: 1;
+      max-width: 52vw;
+    }
+
+    .wd-metric {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 2vh 1.6vw;
+      text-align: center;
+    }
+
+    .wd-metric-label {
+      font-size: 2.6vh;
+      opacity: 0.65;
+      margin-bottom: 0.8vh;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .wd-metric-val {
+      font-size: 5vh;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #wd-forecast {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2vw;
+      width: 100%;
+    }
+
+    .fc-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 2.2vh 2vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1vh;
+      text-align: center;
+    }
+
+    .fc-day {
+      font-size: 3.4vh;
+      font-weight: 600;
+      text-transform: capitalize;
+      opacity: 0.9;
+    }
+
+    .fc-icon {
+      width: 10vh;
+      height: 10vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fc-icon svg {
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+    }
+
+    .fc-temps {
+      font-size: 4.8vh;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fc-min {
+      opacity: 0.6;
+      font-weight: 500;
+      margin-left: 0.8vw;
+    }
+
+    .fc-desc {
+      font-size: 2.4vh;
+      opacity: 0.7;
+      text-transform: capitalize;
+    }
+
+    /* PÁGINA 1: RELOJ (Clima + Fecha + Día + Hora + Segundos) */
+    #app {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2.5vh 4vw 2.5vh 4vw;
+      transition: transform 1s ease, filter 0.2s ease, color 0.3s ease;
+    }
+
+    #top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      z-index: 2;
+    }
+
+    #weather-box {
+      display: flex;
+      align-items: baseline;
+      gap: 2.2vh;
+      font-size: 19vh;
+      font-weight: 700;
+      line-height: 0.9;
+    }
+
+    #weather-icon {
+      width: 18vh;
+      height: 18vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      color: #3b82f6;
+      flex-shrink: 0;
+    }
+
+    #weather-icon svg {
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+    }
+
+    #city-label {
+      font-size: 3.2vh;
+      font-weight: 500;
+      color: #ffffff;
+      opacity: 1;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      margin-left: 0.5vh;
+    }
+
+    #top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 0.6vh;
+      text-align: right;
+    }
+
+    #date-short {
+      font-size: 10vh;
+      font-weight: 600;
+      opacity: 0.9;
+      letter-spacing: 0.03em;
+      line-height: 1;
+    }
+
+    #day-name {
+      font-size: 10vh;
+      font-weight: 600;
+      opacity: 0.9;
+      text-transform: lowercase;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+
+    #clock-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.2vw;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .time-block {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 54vh;
+      font-weight: 700;
+      line-height: 0.9;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .time-colon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48vh;
+      font-weight: 700;
+      line-height: 0.9;
+      transform: translateY(-2vh);
+      padding: 0 0.4vw;
+      opacity: 0.95;
+    }
+
+    #bottom-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      width: 100%;
+      min-height: 5.5vh;
+      z-index: 2;
+    }
+
+    #seconds {
+      font-size: 5.5vh;
+      font-weight: 700;
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+      padding-right: 4vw;
+    }
+
+    /* PÁGINAS 2 y 3: CUENTA ATRÁS / ALARMA */
+    .sub-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3.5vh;
+      padding: 4vh 5vw;
+      text-align: center;
+    }
+
+    .sub-title {
+      font-size: 3.4vh;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.65;
+    }
+
+    .big-timer {
+      font-size: 28vh;
+      font-weight: 700;
+      line-height: 0.95;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .big-btn {
+      background: #1c1c1c;
+      color: inherit;
+      border: 1px solid #444;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 2.6vh;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .big-btn.primary {
+      background: #2b2b2b;
+      border-color: #888;
+    }
+
+    .alarm-picker {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 8vh;
+      font-weight: 700;
+    }
+
+    .alarm-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .alarm-status {
+      font-size: 3vh;
+      opacity: 0.75;
+    }
+
+    /* Banner de alarma sonando */
+    #ring-banner {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      z-index: 200;
+      animation: ringPulse 0.6s infinite alternate;
+    }
+
+    #ring-banner.active {
+      display: flex;
+    }
+
+    @keyframes ringPulse {
+      from { background: rgba(90, 0, 0, 0.95); }
+      to { background: rgba(0, 0, 0, 0.96); }
+    }
+
+    /* PANEL DE CONTROLES */
+    #controls {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(18, 18, 18, 0.95);
+      border-top: 1px solid #333;
+      padding: 12px 16px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 14px;
+      font-size: 14px;
+      color: #ddd;
+      z-index: 100;
+    }
+
+    #controls.visible {
+      display: flex;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    input[type="password"], input[type="text"] {
+      background: #141414;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13px;
+      width: 170px;
+    }
+
+    button {
+      background: #2a2a2a;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #555;
+      cursor: pointer;
+    }
+
+    .color-dot.active {
+      border-color: #fff;
+      transform: scale(1.1);
+    }
+
+    #wakelock-status {
+      font-size: 11px;
+      opacity: 0.55;
+    }
+
+    @media (orientation: portrait) {
+      .time-block { font-size: 26vw; }
+      .time-colon { font-size: 23vw; }
+      .big-timer { font-size: 18vw; }
+      #weather-box { font-size: 10vw; }
+      #weather-icon { width: 10vw; height: 10vw; }
+      #city-label { font-size: 2.8vw; }
+      #date-short, #day-name { font-size: 6vw; }
+      #seconds { font-size: 5vw; }
+      #wd-current { flex-direction: column; align-items: flex-start; }
+      #wd-metrics { max-width: 100%; width: 100%; }
+      #wd-temp { font-size: 14vw; }
+      #wd-icon { width: 18vw; height: 18vw; }
+      .wd-metric-val { font-size: 4.6vw; }
+      .wd-metric-label { font-size: 2.8vw; }
+      .fc-day { font-size: 3.6vw; }
+      .fc-temps { font-size: 4.5vw; }
+      .fc-desc { font-size: 2.6vw; }
+      .fc-icon { width: 11vw; height: 11vw; }
+    }
+  </style>
+</head>
+<body>
+  <div id="page-dots">
+    <div class="page-dot" data-page="0" title="Clima y pronóstico"></div>
+    <div class="page-dot active" data-page="1" title="Reloj"></div>
+    <div class="page-dot" data-page="2" title="Cuenta atrás"></div>
+    <div class="page-dot" data-page="3" title="Alarma"></div>
+  </div>
+
+  <div id="viewport">
+    <div id="carousel">
+      <!-- VISTA 0: CLIMA ACTUAL + PRONÓSTICO 3 DÍAS -->
+      <div class="page" id="weather-page">
+        <div id="wd-header">
+          <div id="wd-city">Clima actual</div>
+          <div id="wd-desc">--</div>
+        </div>
+
+        <div id="wd-current">
+          <div id="wd-main">
+            <div id="wd-icon"></div>
+            <div id="wd-temp">--°C</div>
+          </div>
+
+          <div id="wd-metrics">
+            <div class="wd-metric">
+              <div class="wd-metric-label">Sensación</div>
+              <div class="wd-metric-val" id="wd-feels">--°C</div>
+            </div>
+            <div class="wd-metric">
+              <div class="wd-metric-label">Humedad</div>
+              <div class="wd-metric-val" id="wd-humidity">--%</div>
+            </div>
+            <div class="wd-metric">
+              <div class="wd-metric-label">Viento</div>
+              <div class="wd-metric-val" id="wd-wind">-- km/h</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="wd-forecast">
+          <div class="fc-card"><div class="fc-day">--</div><div class="fc-icon"></div><div class="fc-temps">--°<span class="fc-min">--°</span></div><div class="fc-desc">--</div></div>
+          <div class="fc-card"><div class="fc-day">--</div><div class="fc-icon"></div><div class="fc-temps">--°<span class="fc-min">--°</span></div><div class="fc-desc">--</div></div>
+          <div class="fc-card"><div class="fc-day">--</div><div class="fc-icon"></div><div class="fc-temps">--°<span class="fc-min">--°</span></div><div class="fc-desc">--</div></div>
+        </div>
+      </div>
+
+      <!-- VISTA 1: RELOJ COMPLETO -->
+      <div class="page" id="app">
+        <div id="top-row">
+          <div id="weather-box">
+            <div id="weather-icon"></div>
+            <span id="weather-temp">--°C</span>
+            <span id="city-label"></span>
+          </div>
+          <div id="top-right">
+            <div id="date-short">--/--/--</div>
+            <div id="day-name">---</div>
+          </div>
+        </div>
+
+        <div id="clock-row">
+          <div class="time-block" id="hours">00</div>
+          <div class="time-colon" id="colon">:</div>
+          <div class="time-block" id="minutes">00</div>
+        </div>
+
+        <div id="bottom-row">
+          <span id="seconds">00</span>
+        </div>
+      </div>
+
+      <!-- VISTA 2: CUENTA ATRÁS -->
+      <div class="page sub-page" id="timer-page">
+        <div class="sub-title">Cuenta atrás · Deslizá para volver</div>
+        <div class="big-timer" id="timer-display">05:00</div>
+        <div class="btn-row">
+          <button class="big-btn" data-preset="60">1m</button>
+          <button class="big-btn" data-preset="300">5m</button>
+          <button class="big-btn" data-preset="600">10m</button>
+          <button class="big-btn" data-preset="900">15m</button>
+          <button class="big-btn" data-preset="1500">25m</button>
+        </div>
+        <div class="btn-row">
+          <button class="big-btn" id="timer-minus">-1m</button>
+          <button class="big-btn primary" id="timer-toggle">Iniciar</button>
+          <button class="big-btn" id="timer-plus">+1m</button>
+          <button class="big-btn" id="timer-reset">Reiniciar</button>
+        </div>
+      </div>
+
+      <!-- VISTA 3: ALARMA -->
+      <div class="page sub-page" id="alarm-page">
+        <div class="sub-title">Alarma · Deslizá para volver</div>
+        <div class="alarm-picker">
+          <div class="alarm-col">
+            <button class="big-btn" id="alarm-h-up">+1h</button>
+            <span id="alarm-h">07</span>
+            <button class="big-btn" id="alarm-h-down">-1h</button>
+          </div>
+          <span>:</span>
+          <div class="alarm-col">
+            <button class="big-btn" id="alarm-m-up">+1m</button>
+            <span id="alarm-m">00</span>
+            <button class="big-btn" id="alarm-m-down">-1m</button>
+          </div>
+        </div>
+        <div class="alarm-status" id="alarm-status">Desactivada</div>
+        <div class="btn-row">
+          <button class="big-btn primary" id="alarm-toggle">Activar alarma</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ring-banner">
+    <div class="big-timer" id="ring-label">ALARMA</div>
+    <div class="btn-row">
+      <button class="big-btn" id="btn-snooze">+5 min</button>
+      <button class="big-btn primary" id="btn-stop-ring">Detener</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="ctrl-group">
+      <label for="clock-size">Tamaño hora</label>
+      <input type="range" id="clock-size" min="30" max="72" value="54" />
+      <span id="clock-size-val">54</span>
+    </div>
+
+    <div class="ctrl-group">
+      <label for="brightness">Brillo</label>
+      <input type="range" id="brightness" min="20" max="100" value="85" />
+    </div>
+
+    <div class="ctrl-group">
+      <div class="color-dot" data-color="#e6e6e6" style="background:#e6e6e6;" title="Blanco"></div>
+      <div class="color-dot" data-color="#ff3b30" style="background:#ff3b30;" title="Rojo noche"></div>
+      <div class="color-dot" data-color="#ffd60a" style="background:#ffd60a;" title="Amarillo"></div>
+      <div class="color-dot" data-color="#30d158" style="background:#30d158;" title="Verde"></div>
+      <div class="color-dot" data-color="#0a84ff" style="background:#0a84ff;" title="Azul"></div>
+    </div>
+
+    <div class="ctrl-group">
+      <label for="owm-key">API OWM</label>
+      <input type="password" id="owm-key" placeholder="Pegá tu API key" autocomplete="off" />
+      <button id="btn-save-key">Guardar</button>
+    </div>
+
+    <button id="btn-format">24H</button>
+    <button id="btn-seconds">Seg: ON</button>
+    <button id="btn-weather">Clima: ON</button>
+    <button id="btn-gps">Mi ubicación</button>
+    <button id="btn-refresh">Actualizar clima</button>
+    <button id="btn-fullscreen">Pantalla completa</button>
+    <span id="wakelock-status">Wake Lock: comprobando...</span>
+  </div>
+
+  <script>
+    (function () {
+      var DEFAULT_STATE = {
+        is24h: true,
+        showSeconds: true,
+        showWeather: true,
+        brightness: 85,
+        clockSize: 54,
+        color: '#e6e6e6',
+        lat: -34.6037,
+        lon: -58.3816,
+        city: 'Buenos Aires',
+        owmApiKey: '',
+        weatherCache: null,
+        forecastCache: null,
+        alarmHour: 7,
+        alarmMinute: 0,
+        alarmEnabled: false
+      };
+
+      var NIGHT_COLOR = '#ffd60a';
+      var manualColorOverride = false;
+
+      var state = Object.assign({}, DEFAULT_STATE);
+      try {
+        var saved = localStorage.getItem('reloj_mesa_suite_v6');
+        if (saved) state = Object.assign({}, DEFAULT_STATE, JSON.parse(saved));
+      } catch (e) {}
+
+      function saveState() {
+        try {
+          localStorage.setItem('reloj_mesa_suite_v6', JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      var carouselEl = document.getElementById('carousel');
+      var pageDots = document.querySelectorAll('.page-dot');
+      var appEl = document.getElementById('app');
+      var hoursEl = document.getElementById('hours');
+      var colonEl = document.getElementById('colon');
+      var minutesEl = document.getElementById('minutes');
+      var secondsEl = document.getElementById('seconds');
+      var dateEl = document.getElementById('date-short');
+      var dayEl = document.getElementById('day-name');
+      var weatherBox = document.getElementById('weather-box');
+      var weatherIconEl = document.getElementById('weather-icon');
+      var weatherTempEl = document.getElementById('weather-temp');
+      var cityLabel = document.getElementById('city-label');
+
+      var wdCityEl = document.getElementById('wd-city');
+      var wdDescEl = document.getElementById('wd-desc');
+      var wdIconEl = document.getElementById('wd-icon');
+      var wdTempEl = document.getElementById('wd-temp');
+      var wdFeelsEl = document.getElementById('wd-feels');
+      var wdHumidityEl = document.getElementById('wd-humidity');
+      var wdWindEl = document.getElementById('wd-wind');
+      var wdForecastEl = document.getElementById('wd-forecast');
+
+      var controlsEl = document.getElementById('controls');
+      var clockSizeInput = document.getElementById('clock-size');
+      var clockSizeVal = document.getElementById('clock-size-val');
+      var brightnessInput = document.getElementById('brightness');
+      var owmKeyInput = document.getElementById('owm-key');
+      var btnSaveKey = document.getElementById('btn-save-key');
+      var btnFormat = document.getElementById('btn-format');
+      var btnSeconds = document.getElementById('btn-seconds');
+      var btnWeather = document.getElementById('btn-weather');
+      var btnGps = document.getElementById('btn-gps');
+      var btnRefresh = document.getElementById('btn-refresh');
+      var btnFullscreen = document.getElementById('btn-fullscreen');
+      var wakelockStatus = document.getElementById('wakelock-status');
+      var colorDots = document.querySelectorAll('.color-dot');
+
+      owmKeyInput.value = state.owmApiKey || '';
+
+      // Carrusel (4 pantallas de 100vw cada una; arranca en 1 = Reloj)
+      var currentPage = 1;
+      var TOTAL_PAGES = 4;
+      function goToPage(idx) {
+        currentPage = Math.max(0, Math.min(TOTAL_PAGES - 1, idx));
+        carouselEl.style.transform = 'translate3d(-' + (currentPage * 100) + 'vw, 0, 0)';
+        for (var i = 0; i < pageDots.length; i++) {
+          if (i === currentPage) pageDots[i].classList.add('active');
+          else pageDots[i].classList.remove('active');
+        }
+      }
+
+      for (var d = 0; d < pageDots.length; d++) {
+        pageDots[d].addEventListener('click', function (e) {
+          e.stopPropagation();
+          goToPage(parseInt(this.getAttribute('data-page'), 10));
+        });
+      }
+
+      // Sonido Web Audio estilo Casio ("ti-ti-ti, ti-ti-ti")
+      var audioCtx = null;
+      var masterGain = null;
+      var ringInterval = null;
+      var ringSourceType = null;
+
+      function ensureAudio() {
+        if (audioCtx) return;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        var compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -8;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 8;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.15;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.85;
+
+        compressor.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+        audioCtx._compressor = compressor;
+      }
+
+      function playCasioTone(startOffset, duration) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        var t0 = audioCtx.currentTime + startOffset;
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(2048, t0);
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.setValueAtTime(0.75, t0 + 0.005);
+        gain.gain.setValueAtTime(0.75, t0 + duration - 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx._compressor);
+        osc.start(t0);
+        osc.stop(t0 + duration + 0.01);
+      }
+
+      function playBeep() {
+        try {
+          ensureAudio();
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          playCasioTone(0.00, 0.075);
+          playCasioTone(0.14, 0.075);
+          playCasioTone(0.28, 0.075);
+          playCasioTone(0.56, 0.075);
+          playCasioTone(0.70, 0.075);
+          playCasioTone(0.84, 0.075);
+        } catch (e) {}
+      }
+
+      var ringBanner = document.getElementById('ring-banner');
+      var ringLabel = document.getElementById('ring-label');
+
+      function triggerRing(label) {
+        if (ringInterval) return;
+        ringSourceType = label;
+        ringLabel.textContent = label;
+        ringBanner.classList.add('active');
+        playBeep();
+        ringInterval = setInterval(playBeep, 1300);
+      }
+
+      function stopRing() {
+        if (ringInterval) {
+          clearInterval(ringInterval);
+          ringInterval = null;
+        }
+        ringBanner.classList.remove('active');
+      }
+
+      document.getElementById('btn-stop-ring').addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (ringSourceType === 'ALARMA') {
+          state.alarmEnabled = false;
+          saveState();
+          renderAlarmUI();
+        }
+        stopRing();
+      });
+
+      document.getElementById('btn-snooze').addEventListener('click', function (e) {
+        e.stopPropagation();
+        stopRing();
+        var total = state.alarmHour * 60 + state.alarmMinute + 5;
+        state.alarmHour = Math.floor(total / 60) % 24;
+        state.alarmMinute = total % 60;
+        state.alarmEnabled = true;
+        lastAlarmTriggeredKey = '';
+        saveState();
+        renderAlarmUI();
+      });
+
+      // Cuenta atrás
+      var timerTotalSec = 300;
+      var timerRemaining = 300;
+      var timerRunning = false;
+      var timerDisplay = document.getElementById('timer-display');
+      var timerToggleBtn = document.getElementById('timer-toggle');
+
+      function pad(n) {
+        return n < 10 ? '0' + n : '' + n;
+      }
+
+      function renderTimer() {
+        var m = Math.floor(timerRemaining / 60);
+        var s = timerRemaining % 60;
+        timerDisplay.textContent = pad(m) + ':' + pad(s);
+        timerToggleBtn.textContent = timerRunning ? 'Pausar' : 'Iniciar';
+      }
+
+      var presets = document.querySelectorAll('[data-preset]');
+      for (var p = 0; p < presets.length; p++) {
+        presets[p].addEventListener('click', function (e) {
+          e.stopPropagation();
+          timerRunning = false;
+          timerTotalSec = parseInt(this.getAttribute('data-preset'), 10);
+          timerRemaining = timerTotalSec;
+          renderTimer();
+        });
+      }
+
+      document.getElementById('timer-minus').addEventListener('click', function (e) {
+        e.stopPropagation();
+        timerRemaining = Math.max(0, timerRemaining - 60);
+        timerTotalSec = timerRemaining || timerTotalSec;
+        renderTimer();
+      });
+
+      document.getElementById('timer-plus').addEventListener('click', function (e) {
+        e.stopPropagation();
+        timerRemaining += 60;
+        timerTotalSec = timerRemaining;
+        renderTimer();
+      });
+
+      timerToggleBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        ensureAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (timerRemaining <= 0) timerRemaining = timerTotalSec || 60;
+        timerRunning = !timerRunning;
+        renderTimer();
+      });
+
+      document.getElementById('timer-reset').addEventListener('click', function (e) {
+        e.stopPropagation();
+        timerRunning = false;
+        timerRemaining = timerTotalSec;
+        renderTimer();
+      });
+
+      // Alarma (minutos de a 1)
+      var alarmHEl = document.getElementById('alarm-h');
+      var alarmMEl = document.getElementById('alarm-m');
+      var alarmStatusEl = document.getElementById('alarm-status');
+      var alarmToggleBtn = document.getElementById('alarm-toggle');
+      var lastAlarmTriggeredKey = '';
+
+      function renderAlarmUI() {
+        alarmHEl.textContent = pad(state.alarmHour);
+        alarmMEl.textContent = pad(state.alarmMinute);
+        alarmStatusEl.textContent = state.alarmEnabled
+          ? 'Activada para las ' + pad(state.alarmHour) + ':' + pad(state.alarmMinute)
+          : 'Desactivada';
+        alarmToggleBtn.textContent = state.alarmEnabled ? 'Desactivar alarma' : 'Activar alarma';
+      }
+
+      document.getElementById('alarm-h-up').addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.alarmHour = (state.alarmHour + 1) % 24;
+        lastAlarmTriggeredKey = '';
+        saveState();
+        renderAlarmUI();
+      });
+
+      document.getElementById('alarm-h-down').addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.alarmHour = (state.alarmHour + 23) % 24;
+        lastAlarmTriggeredKey = '';
+        saveState();
+        renderAlarmUI();
+      });
+
+      document.getElementById('alarm-m-up').addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.alarmMinute = (state.alarmMinute + 1) % 60;
+        lastAlarmTriggeredKey = '';
+        saveState();
+        renderAlarmUI();
+      });
+
+      document.getElementById('alarm-m-down').addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.alarmMinute = (state.alarmMinute + 59) % 60;
+        lastAlarmTriggeredKey = '';
+        saveState();
+        renderAlarmUI();
+      });
+
+      alarmToggleBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        ensureAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        state.alarmEnabled = !state.alarmEnabled;
+        lastAlarmTriggeredKey = '';
+        saveState();
+        renderAlarmUI();
+      });
+
+      // Reloj + horario nocturno (23:00 a 06:30 amarillo)
+      var DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+      function applyNightSchedule(now) {
+        var h = now.getHours();
+        var m = now.getMinutes();
+        var isNightSchedule = (h >= 23 || h < 6 || (h === 6 && m < 30));
+        if (!isNightSchedule) {
+          manualColorOverride = false;
+        }
+        var activeColor = (isNightSchedule && !manualColorOverride) ? NIGHT_COLOR : state.color;
+
+        document.body.style.color = activeColor;
+        appEl.style.color = activeColor;
+        cityLabel.style.color = activeColor;
+      }
+
+      function updateClock() {
+        var now = new Date();
+        var h = now.getHours();
+        var m = now.getMinutes();
+        var s = now.getSeconds();
+
+        applyNightSchedule(now);
+
+        if (state.alarmEnabled && h === state.alarmHour && m === state.alarmMinute && s === 0) {
+          var key = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate() + '-' + h + ':' + m;
+          if (lastAlarmTriggeredKey !== key) {
+            lastAlarmTriggeredKey = key;
+            triggerRing('ALARMA');
+          }
+        }
+
+        if (timerRunning) {
+          if (timerRemaining > 0) {
+            timerRemaining--;
+            renderTimer();
+          } else {
+            timerRunning = false;
+            renderTimer();
+            triggerRing('TIEMPO');
+          }
+        }
+
+        var displayH = h;
+        if (!state.is24h) {
+          displayH = h % 12;
+          if (displayH === 0) displayH = 12;
+        }
+
+        hoursEl.textContent = pad(displayH);
+        minutesEl.textContent = pad(m);
+        secondsEl.textContent = pad(s);
+
+        var dd = pad(now.getDate());
+        var mm = pad(now.getMonth() + 1);
+        var yy = String(now.getFullYear()).slice(-2);
+        dateEl.textContent = dd + '/' + mm + '/' + yy;
+        dayEl.textContent = DAYS[now.getDay()];
+      }
+
+      function applySettings() {
+        appEl.style.filter = 'brightness(' + state.brightness + '%)';
+        document.getElementById('weather-page').style.filter = 'brightness(' + state.brightness + '%)';
+        brightnessInput.value = state.brightness;
+
+        var isPortrait = window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
+        var sizeUnit = isPortrait ? 'vw' : 'vh';
+        hoursEl.style.fontSize = state.clockSize + sizeUnit;
+        minutesEl.style.fontSize = state.clockSize + sizeUnit;
+        colonEl.style.fontSize = Math.round(state.clockSize * 0.88) + sizeUnit;
+        clockSizeInput.value = state.clockSize;
+        clockSizeVal.textContent = state.clockSize;
+
+        btnFormat.textContent = state.is24h ? '24H' : '12H';
+        btnSeconds.textContent = state.showSeconds ? 'Seg: ON' : 'Seg: OFF';
+        btnWeather.textContent = state.showWeather ? 'Clima: ON' : 'Clima: OFF';
+        secondsEl.style.visibility = state.showSeconds ? 'visible' : 'hidden';
+        weatherBox.style.visibility = state.showWeather ? 'visible' : 'hidden';
+
+        for (var i = 0; i < colorDots.length; i++) {
+          var dot = colorDots[i];
+          if (dot.getAttribute('data-color') === state.color) dot.classList.add('active');
+          else dot.classList.remove('active');
+        }
+        updateClock();
+      }
+
+      // Clima (OpenWeather cada 10 min, con distinción día/noche y dirección del viento)
+      function degToCompass(deg) {
+        if (typeof deg !== 'number' || isNaN(deg)) return '';
+        var dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+        return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+      }
+
+      function getWeatherIconFromOwmId(id, iconCode) {
+        var isNight = typeof iconCode === 'string' && iconCode.slice(-1) === 'n';
+
+        if (id === 800) {
+          if (isNight) {
+            return '<svg viewBox="0 0 24 24" style="color:#facc15"><path d="M20.5 14.8A8.5 8.5 0 0 1 9.2 3.5a8.5 8.5 0 1 0 11.3 11.3z"/></svg>';
+          }
+          return '<svg viewBox="0 0 24 24" style="color:#f59e0b"><circle cx="12" cy="12" r="5.5"/></svg>';
+        }
+
+        if (id === 801 || id === 802) {
+          var accent = isNight ? '#facc15' : '#f59e0b';
+          return '<svg viewBox="0 0 24 24"><circle cx="16.5" cy="7.5" r="3.5" style="fill:' + accent + '"/><path d="M18 18H7.5a4.5 4.5 0 0 1-.4-9 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 18 18z" style="fill:#cbd5e1"/></svg>';
+        }
+
+        if (id === 803 || id === 804) {
+          return '<svg viewBox="0 0 24 24" style="color:#94a3b8"><path d="M19 17.5H7.5a4.5 4.5 0 0 1-.4-9 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 19 17.5z"/></svg>';
+        }
+
+        if (id >= 200 && id < 300) {
+          return '<svg viewBox="0 0 24 24"><path d="M18.5 14.5H7a4 4 0 0 1-.3-8 5.5 5.5 0 0 1 10.6 1.3A3.2 3.2 0 0 1 18.5 14.5z" style="fill:#64748b"/><polygon points="12,11 9.5,16.5 12.2,16.5 11,22 15.5,15.2 12.8,15.2" style="fill:#facc15"/></svg>';
+        }
+
+        if (id >= 300 && id < 600) {
+          return '<svg viewBox="0 0 24 24"><path d="M18.5 14H7a4 4 0 0 1-.3-8 5.5 5.5 0 0 1 10.6 1.3A3.2 3.2 0 0 1 18.5 14z" style="fill:#3b82f6"/><circle cx="9" cy="17.5" r="1.4" style="fill:#60a5fa"/><circle cx="13" cy="19.5" r="1.4" style="fill:#60a5fa"/><circle cx="16.5" cy="17.5" r="1.4" style="fill:#60a5fa"/></svg>';
+        }
+
+        if (id >= 600 && id < 700) {
+          return '<svg viewBox="0 0 24 24" style="color:#e2e8f0"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+        }
+
+        return '<svg viewBox="0 0 24 24" style="color:#94a3b8"><rect x="4" y="7" width="16" height="2.4" rx="1.2"/><rect x="3" y="11.5" width="18" height="2.4" rx="1.2"/><rect x="5" y="16" width="14" height="2.4" rx="1.2"/></svg>';
+      }
+
+      function renderWeather(info) {
+        if (!info) return;
+        var svg = getWeatherIconFromOwmId(info.code, info.icon);
+        weatherTempEl.textContent = Math.round(info.temp) + '°C';
+        weatherIconEl.innerHTML = svg;
+        cityLabel.textContent = info.city || '';
+
+        wdCityEl.textContent = info.city || 'Clima actual';
+        wdDescEl.textContent = info.desc || '';
+        wdIconEl.innerHTML = svg;
+        wdTempEl.textContent = Math.round(info.temp) + '°C';
+        wdFeelsEl.textContent = typeof info.feels === 'number' ? Math.round(info.feels) + '°C' : '--°C';
+        wdHumidityEl.textContent = typeof info.humidity === 'number' ? info.humidity + '%' : '--%';
+
+        if (typeof info.windKmh === 'number') {
+          var dir = degToCompass(info.windDeg);
+          wdWindEl.textContent = Math.round(info.windKmh) + ' km/h' + (dir ? ' ' + dir : '');
+        } else {
+          wdWindEl.textContent = '-- km/h';
+        }
+      }
+
+      function renderForecast(days) {
+        if (!days || !days.length) return;
+        var html = '';
+        for (var i = 0; i < days.length; i++) {
+          var d = days[i];
+          html +=
+            '<div class="fc-card">' +
+              '<div class="fc-day">' + d.label + '</div>' +
+              '<div class="fc-icon">' + getWeatherIconFromOwmId(d.code, d.icon) + '</div>' +
+              '<div class="fc-temps">' + Math.round(d.max) + '°<span class="fc-min">' + Math.round(d.min) + '°</span></div>' +
+              '<div class="fc-desc">' + (d.desc || '') + '</div>' +
+            '</div>';
+        }
+        wdForecastEl.innerHTML = html;
+      }
+
+      function buildThreeDayForecast(list) {
+        var now = new Date();
+        var todayKey = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+        var buckets = {};
+        var order = [];
+
+        for (var i = 0; i < list.length; i++) {
+          var item = list[i];
+          var dt = new Date(item.dt * 1000);
+          var key = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+          if (key === todayKey) continue;
+
+          if (!buckets[key]) {
+            buckets[key] = {
+              date: dt,
+              min: item.main.temp_min,
+              max: item.main.temp_max,
+              rep: item,
+              bestHourDiff: Math.abs(dt.getHours() - 12)
+            };
+            order.push(key);
+          } else {
+            var b = buckets[key];
+            if (item.main.temp_min < b.min) b.min = item.main.temp_min;
+            if (item.main.temp_max > b.max) b.max = item.main.temp_max;
+            var diff = Math.abs(dt.getHours() - 12);
+            if (diff < b.bestHourDiff) {
+              b.bestHourDiff = diff;
+              b.rep = item;
+            }
+          }
+        }
+
+        var result = [];
+        for (var j = 0; j < Math.min(3, order.length); j++) {
+          var entry = buckets[order[j]];
+          var w = (entry.rep.weather && entry.rep.weather[0]) || {};
+          result.push({
+            label: DAYS[entry.date.getDay()],
+            min: entry.min,
+            max: entry.max,
+            code: w.id || 800,
+            icon: w.icon || '01d',
+            desc: w.description || ''
+          });
+        }
+        return result;
+      }
+
+      function fetchForecast(apiKey) {
+        var url = 'https://api.openweathermap.org/data/2.5/forecast?lat=' +
+          encodeURIComponent(state.lat) + '&lon=' + encodeURIComponent(state.lon) +
+          '&appid=' + encodeURIComponent(apiKey) + '&units=metric&lang=es';
+
+        fetch(url)
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            if (data && data.list && data.list.length) {
+              var days = buildThreeDayForecast(data.list);
+              if (days.length) {
+                renderForecast(days);
+                state.forecastCache = days;
+                saveState();
+              }
+            }
+          })
+          .catch(function () {
+            if (state.forecastCache) renderForecast(state.forecastCache);
+          });
+      }
+
+      function fetchWeather() {
+        var apiKey = (state.owmApiKey || '').trim();
+        if (!apiKey) {
+          cityLabel.textContent = state.city ? state.city + ' · Sin API OWM' : 'Sin API OWM';
+          wdCityEl.textContent = state.city ? state.city + ' · Sin API OWM' : 'Sin API OWM';
+          if (state.weatherCache) renderWeather(state.weatherCache);
+          if (state.forecastCache) renderForecast(state.forecastCache);
+          return;
+        }
+
+        var url = 'https://api.openweathermap.org/data/2.5/weather?lat=' +
+          encodeURIComponent(state.lat) + '&lon=' + encodeURIComponent(state.lon) +
+          '&appid=' + encodeURIComponent(apiKey) + '&units=metric&lang=es';
+
+        fetch(url)
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            if (data && data.main && typeof data.main.temp === 'number') {
+              var weatherObj = (data.weather && data.weather[0]) || {};
+              var info = {
+                temp: data.main.temp,
+                feels: data.main.feels_like,
+                humidity: data.main.humidity,
+                windKmh: (data.wind && typeof data.wind.speed === 'number') ? data.wind.speed * 3.6 : null,
+                windDeg: (data.wind && typeof data.wind.deg === 'number') ? data.wind.deg : null,
+                code: weatherObj.id || 800,
+                icon: weatherObj.icon || '',
+                desc: weatherObj.description || '',
+                city: data.name || state.city,
+                ts: Date.now()
+              };
+              state.city = info.city;
+
+              renderWeather(info);
+
+              state.weatherCache = info;
+              saveState();
+            }
+          })
+          .catch(function () {
+            if (state.weatherCache) renderWeather(state.weatherCache);
+          });
+
+        fetchForecast(apiKey);
+      }
+
+      function fetchCityName(lat, lon) {
+        var url = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+          encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lon) + '&localityLanguage=es';
+        fetch(url)
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            var name = data.city || data.locality || data.principalSubdivision;
+            if (name) {
+              state.city = name;
+              cityLabel.textContent = name;
+              wdCityEl.textContent = name;
+              saveState();
+            }
+          })
+          .catch(function () {});
+      }
+
+      function detectLocationAndUpdate() {
+        if (!navigator.geolocation) {
+          fetchWeather();
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            state.lat = pos.coords.latitude;
+            state.lon = pos.coords.longitude;
+            saveState();
+            fetchCityName(state.lat, state.lon);
+            fetchWeather();
+          },
+          function () { fetchWeather(); },
+          { timeout: 8000 }
+        );
+      }
+
+      // Swipe horizontal + tap para controles
+      var touchStartX = 0;
+      var touchStartY = 0;
+      var didSwipe = false;
+
+      carouselEl.addEventListener('touchstart', function (e) {
+        if (!e.touches || !e.touches.length) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        didSwipe = false;
+      }, { passive: true });
+
+      carouselEl.addEventListener('touchend', function (e) {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        var dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          didSwipe = true;
+          if (dx < 0) goToPage(currentPage + 1);
+          else goToPage(currentPage - 1);
+        }
+      }, { passive: true });
+
+      var hideTimer = null;
+      function showControls() {
+        controlsEl.classList.add('visible');
+        if (hideTimer) clearTimeout(hideTimer);
+        hideTimer = setTimeout(function () {
+          controlsEl.classList.remove('visible');
+        }, 8000);
+      }
+
+      document.body.addEventListener('click', function (e) {
+        if (didSwipe) {
+          didSwipe = false;
+          return;
+        }
+        if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.page-dot')) {
+          if (controlsEl.contains(e.target)) showControls();
+          return;
+        }
+        if (controlsEl.classList.contains('visible')) {
+          controlsEl.classList.remove('visible');
+          if (hideTimer) clearTimeout(hideTimer);
+        } else {
+          showControls();
+        }
+      });
+
+      btnSaveKey.addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.owmApiKey = (owmKeyInput.value || '').trim();
+        saveState();
+        fetchWeather();
+      });
+
+      clockSizeInput.addEventListener('input', function () {
+        state.clockSize = parseInt(this.value, 10);
+        applySettings();
+        saveState();
+      });
+
+      brightnessInput.addEventListener('input', function () {
+        state.brightness = parseInt(this.value, 10);
+        applySettings();
+        saveState();
+      });
+
+      for (var i = 0; i < colorDots.length; i++) {
+        colorDots[i].addEventListener('click', function () {
+          state.color = this.getAttribute('data-color');
+          manualColorOverride = true;
+          applySettings();
+          saveState();
+        });
+      }
+
+      btnFormat.addEventListener('click', function () {
+        state.is24h = !state.is24h;
+        applySettings();
+        saveState();
+      });
+
+      btnSeconds.addEventListener('click', function () {
+        state.showSeconds = !state.showSeconds;
+        applySettings();
+        saveState();
+      });
+
+      btnWeather.addEventListener('click', function () {
+        state.showWeather = !state.showWeather;
+        applySettings();
+        saveState();
+      });
+
+      btnGps.addEventListener('click', function () {
+        detectLocationAndUpdate();
+      });
+
+      btnRefresh.addEventListener('click', function () {
+        fetchWeather();
+      });
+
+      btnFullscreen.addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          var el = document.documentElement;
+          if (el.requestFullscreen) el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      });
+
+      window.addEventListener('resize', function () {
+        applySettings();
+        goToPage(currentPage);
+      });
+
+      function initWakeLock() {
+        if ('wakeLock' in navigator) {
+          navigator.wakeLock.request('screen')
+            .then(function () { wakelockStatus.textContent = 'Wake Lock: activo'; })
+            .catch(function () { wakelockStatus.textContent = 'Wake Lock: bloqueado por el navegador'; });
+        } else {
+          wakelockStatus.textContent = 'Wake Lock: no soportado';
+        }
+      }
+
+      setInterval(function () {
+        var x = Math.floor(Math.random() * 9) - 4;
+        var y = Math.floor(Math.random() * 9) - 4;
+        appEl.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+      }, 120000);
+
+      goToPage(1);
+      renderTimer();
+      renderAlarmUI();
+      applySettings();
+      if (state.weatherCache) renderWeather(state.weatherCache);
+      if (state.forecastCache) renderForecast(state.forecastCache);
+      setInterval(updateClock, 1000);
+      detectLocationAndUpdate();
+      setInterval(fetchWeather, 600000);
+      initWakeLock();
+    })();
+  </script>
+</body>
+</html>
