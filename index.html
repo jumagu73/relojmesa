@@ -78,27 +78,33 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 4.5vh 5vw 3.5vh 5vw;
-      gap: 2vh;
+      padding: 4.2vh 3.5vw 3vh 3.5vw;
+      gap: 1.8vh;
     }
 
     #wd-header {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
       width: 100%;
+      gap: 2vw;
     }
 
     #wd-city {
-      font-size: 4.6vh;
-      font-weight: 600;
-      letter-spacing: 0.02em;
+      font-size: 5.8vh;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     #wd-desc {
-      font-size: 3.4vh;
-      opacity: 0.75;
+      font-size: 4.2vh;
+      opacity: 0.8;
       text-transform: capitalize;
+      text-align: right;
+      white-space: nowrap;
     }
 
     #wd-current {
@@ -106,18 +112,21 @@
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      gap: 3vw;
+      gap: 2.5vw;
+      flex: 1.15;
+      min-height: 0;
     }
 
     #wd-main {
       display: flex;
       align-items: center;
-      gap: 2.5vw;
+      gap: 2vw;
+      flex-shrink: 0;
     }
 
     #wd-icon {
-      width: 22vh;
-      height: 22vh;
+      width: 26vh;
+      height: 26vh;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -131,72 +140,82 @@
     }
 
     #wd-temp {
-      font-size: 20vh;
+      font-size: 25vh;
       font-weight: 700;
-      line-height: 0.9;
+      line-height: 0.88;
       font-variant-numeric: tabular-nums;
     }
 
     #wd-metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 2vw;
+      gap: 1.6vw;
       flex: 1;
-      max-width: 52vw;
+      height: 100%;
+      max-height: 30vh;
     }
 
     .wd-metric {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 14px;
-      padding: 2vh 1.6vw;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 1.8vh 1.4vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
+      gap: 0.8vh;
     }
 
     .wd-metric-label {
-      font-size: 2.6vh;
-      opacity: 0.65;
-      margin-bottom: 0.8vh;
+      font-size: 3.2vh;
+      opacity: 0.72;
       text-transform: uppercase;
       letter-spacing: 0.06em;
+      font-weight: 600;
     }
 
     .wd-metric-val {
-      font-size: 5vh;
+      font-size: 6.4vh;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      line-height: 1.05;
     }
 
     #wd-forecast {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 2vw;
+      gap: 1.8vw;
       width: 100%;
+      flex: 1;
+      min-height: 0;
     }
 
     .fc-card {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
-      padding: 2.2vh 2vw;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 1.8vh 1.8vw;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 1vh;
+      justify-content: space-evenly;
       text-align: center;
+      min-height: 0;
     }
 
     .fc-day {
-      font-size: 3.4vh;
-      font-weight: 600;
+      font-size: 4.8vh;
+      font-weight: 700;
       text-transform: capitalize;
-      opacity: 0.9;
+      opacity: 0.95;
+      line-height: 1;
     }
 
     .fc-icon {
-      width: 10vh;
-      height: 10vh;
+      width: 13.5vh;
+      height: 13.5vh;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -209,21 +228,23 @@
     }
 
     .fc-temps {
-      font-size: 4.8vh;
+      font-size: 6.8vh;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      line-height: 1;
     }
 
     .fc-min {
-      opacity: 0.6;
-      font-weight: 500;
-      margin-left: 0.8vw;
+      opacity: 0.65;
+      font-weight: 600;
+      margin-left: 1vw;
     }
 
     .fc-desc {
-      font-size: 2.4vh;
-      opacity: 0.7;
+      font-size: 3.3vh;
+      opacity: 0.8;
       text-transform: capitalize;
+      line-height: 1.1;
     }
 
     /* PÁGINA 1: RELOJ (Clima + Fecha + Día + Hora + Segundos) */
@@ -524,16 +545,23 @@
       #city-label { font-size: 2.8vw; }
       #date-short, #day-name { font-size: 6vw; }
       #seconds { font-size: 5vw; }
-      #wd-current { flex-direction: column; align-items: flex-start; }
-      #wd-metrics { max-width: 100%; width: 100%; }
-      #wd-temp { font-size: 14vw; }
-      #wd-icon { width: 18vw; height: 18vw; }
-      .wd-metric-val { font-size: 4.6vw; }
-      .wd-metric-label { font-size: 2.8vw; }
-      .fc-day { font-size: 3.6vw; }
-      .fc-temps { font-size: 4.5vw; }
-      .fc-desc { font-size: 2.6vw; }
-      .fc-icon { width: 11vw; height: 11vw; }
+      #weather-page { padding: 5vh 4vw 3.5vh 4vw; gap: 2.2vh; }
+      #wd-city { font-size: 6vw; }
+      #wd-desc { font-size: 4.2vw; }
+      #wd-current { flex-direction: column; align-items: stretch; gap: 2vh; flex: 1; }
+      #wd-main { justify-content: center; gap: 4vw; }
+      #wd-metrics { max-width: 100%; max-height: none; height: auto; gap: 2vw; }
+      #wd-temp { font-size: 18vw; }
+      #wd-icon { width: 20vw; height: 20vw; }
+      .wd-metric { padding: 2vh 1.5vw; }
+      .wd-metric-val { font-size: 5.5vw; }
+      .wd-metric-label { font-size: 3.1vw; }
+      #wd-forecast { gap: 2vw; flex: 1.1; }
+      .fc-card { padding: 1.8vh 1.2vw; }
+      .fc-day { font-size: 4.4vw; }
+      .fc-temps { font-size: 5.8vw; }
+      .fc-desc { font-size: 3.1vw; }
+      .fc-icon { width: 13vw; height: 13vw; }
     }
   </style>
 </head>
