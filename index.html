@@ -73,7 +73,7 @@
       transform: scale(1.25);
     }
 
-    /* PÁGINA 0: CLIMA DETALLADO + PRONÓSTICO 3 DÍAS */
+    /* PÁGINA 0: CLIMA DETALLADO + PRONÓSTICO (HOY + 2 DÍAS) */
     #weather-page {
       display: flex;
       flex-direction: column;
@@ -575,7 +575,7 @@
 
   <div id="viewport">
     <div id="carousel">
-      <!-- VISTA 0: CLIMA ACTUAL + PRONÓSTICO 3 DÍAS -->
+      <!-- VISTA 0: CLIMA ACTUAL + PRONÓSTICO (HOY + 2 DÍAS) -->
       <div class="page" id="weather-page">
         <div id="wd-header">
           <div id="wd-city">Clima actual</div>
@@ -605,7 +605,7 @@
         </div>
 
         <div id="wd-forecast">
-          <div class="fc-card"><div class="fc-day">--</div><div class="fc-icon"></div><div class="fc-temps">--°<span class="fc-min">--°</span></div><div class="fc-desc">--</div></div>
+          <div class="fc-card"><div class="fc-day">Hoy</div><div class="fc-icon"></div><div class="fc-temps">--°<span class="fc-min">--°</span></div><div class="fc-desc">--</div></div>
           <div class="fc-card"><div class="fc-day">--</div><div class="fc-icon"></div><div class="fc-temps">--°<span class="fc-min">--°</span></div><div class="fc-desc">--</div></div>
           <div class="fc-card"><div class="fc-day">--</div><div class="fc-icon"></div><div class="fc-temps">--°<span class="fc-min">--°</span></div><div class="fc-desc">--</div></div>
         </div>
@@ -1198,7 +1198,7 @@
         wdForecastEl.innerHTML = html;
       }
 
-      function buildThreeDayForecast(list) {
+      function buildThreeDayForecast(list, currentInfo) {
         var now = new Date();
         var todayKey = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
         var buckets = {};
@@ -1208,7 +1208,6 @@
           var item = list[i];
           var dt = new Date(item.dt * 1000);
           var key = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
-          if (key === todayKey) continue;
 
           if (!buckets[key]) {
             buckets[key] = {
@@ -1231,12 +1230,38 @@
           }
         }
 
+        if (currentInfo && typeof currentInfo.temp === 'number') {
+          if (!buckets[todayKey]) {
+            buckets[todayKey] = {
+              date: now,
+              min: typeof currentInfo.tempMin === 'number' ? currentInfo.tempMin : currentInfo.temp,
+              max: typeof currentInfo.tempMax === 'number' ? currentInfo.tempMax : currentInfo.temp,
+              rep: {
+                weather: [{
+                  id: currentInfo.code || 800,
+                  icon: currentInfo.icon || '01d',
+                  description: currentInfo.desc || ''
+                }]
+              },
+              bestHourDiff: 0
+            };
+            order.unshift(todayKey);
+          } else {
+            var tb = buckets[todayKey];
+            if (currentInfo.temp < tb.min) tb.min = currentInfo.temp;
+            if (currentInfo.temp > tb.max) tb.max = currentInfo.temp;
+            if (typeof currentInfo.tempMin === 'number' && currentInfo.tempMin < tb.min) tb.min = currentInfo.tempMin;
+            if (typeof currentInfo.tempMax === 'number' && currentInfo.tempMax > tb.max) tb.max = currentInfo.tempMax;
+          }
+        }
+
         var result = [];
         for (var j = 0; j < Math.min(3, order.length); j++) {
-          var entry = buckets[order[j]];
+          var k = order[j];
+          var entry = buckets[k];
           var w = (entry.rep.weather && entry.rep.weather[0]) || {};
           result.push({
-            label: DAYS[entry.date.getDay()],
+            label: k === todayKey ? 'Hoy' : DAYS[entry.date.getDay()],
             min: entry.min,
             max: entry.max,
             code: w.id || 800,
@@ -1247,7 +1272,7 @@
         return result;
       }
 
-      function fetchForecast(apiKey) {
+      function fetchForecast(apiKey, currentInfo) {
         var url = 'https://api.openweathermap.org/data/2.5/forecast?lat=' +
           encodeURIComponent(state.lat) + '&lon=' + encodeURIComponent(state.lon) +
           '&appid=' + encodeURIComponent(apiKey) + '&units=metric&lang=es';
@@ -1259,7 +1284,7 @@
           })
           .then(function (data) {
             if (data && data.list && data.list.length) {
-              var days = buildThreeDayForecast(data.list);
+              var days = buildThreeDayForecast(data.list, currentInfo || state.weatherCache);
               if (days.length) {
                 renderForecast(days);
                 state.forecastCache = days;
@@ -1296,6 +1321,8 @@
               var weatherObj = (data.weather && data.weather[0]) || {};
               var info = {
                 temp: data.main.temp,
+                tempMin: data.main.temp_min,
+                tempMax: data.main.temp_max,
                 feels: data.main.feels_like,
                 humidity: data.main.humidity,
                 windKmh: (data.wind && typeof data.wind.speed === 'number') ? data.wind.speed * 3.6 : null,
@@ -1312,13 +1339,13 @@
 
               state.weatherCache = info;
               saveState();
+              fetchForecast(apiKey, info);
             }
           })
           .catch(function () {
             if (state.weatherCache) renderWeather(state.weatherCache);
+            fetchForecast(apiKey, state.weatherCache);
           });
-
-        fetchForecast(apiKey);
       }
 
       function fetchCityName(lat, lon) {
