@@ -701,7 +701,7 @@
 
     <div class="ctrl-group">
       <div class="color-dot" data-color="#e6e6e6" style="background:#e6e6e6;" title="Blanco"></div>
-      <div class="color-dot" data-color="#ff3b30" style="background:#ff3b30;" title="Rojo noche"></div>
+      <div class="color-dot" data-color="#ff3b30" style="background:#ff3b30;" title="Rojo"></div>
       <div class="color-dot" data-color="#ffd60a" style="background:#ffd60a;" title="Amarillo"></div>
       <div class="color-dot" data-color="#30d158" style="background:#30d158;" title="Verde"></div>
       <div class="color-dot" data-color="#0a84ff" style="background:#0a84ff;" title="Azul"></div>
@@ -741,9 +741,6 @@
         alarmMinute: 0,
         alarmEnabled: false
       };
-
-      var NIGHT_COLOR = '#ffd60a';
-      var manualColorOverride = false;
 
       var state = Object.assign({}, DEFAULT_STATE);
       try {
@@ -1031,18 +1028,11 @@
         renderAlarmUI();
       });
 
-      // Reloj + horario nocturno (23:00 a 06:30 amarillo)
+      // Reloj (color constante todo el día)
       var DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
-      function applyNightSchedule(now) {
-        var h = now.getHours();
-        var m = now.getMinutes();
-        var isNightSchedule = (h >= 23 || h < 6 || (h === 6 && m < 30));
-        if (!isNightSchedule) {
-          manualColorOverride = false;
-        }
-        var activeColor = (isNightSchedule && !manualColorOverride) ? NIGHT_COLOR : state.color;
-
+      function applyColor() {
+        var activeColor = state.color;
         document.body.style.color = activeColor;
         appEl.style.color = activeColor;
         cityLabel.style.color = activeColor;
@@ -1054,7 +1044,7 @@
         var m = now.getMinutes();
         var s = now.getSeconds();
 
-        applyNightSchedule(now);
+        applyColor();
 
         if (state.alarmEnabled && h === state.alarmHour && m === state.alarmMinute && s === 0) {
           var key = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate() + '-' + h + ':' + m;
@@ -1454,7 +1444,6 @@
       for (var i = 0; i < colorDots.length; i++) {
         colorDots[i].addEventListener('click', function () {
           state.color = this.getAttribute('data-color');
-          manualColorOverride = true;
           applySettings();
           saveState();
         });
